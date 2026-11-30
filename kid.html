@@ -1400,8 +1400,13 @@ function cpPal(art){const P=Object.assign({},CP_DEFPAL,art.pal||{}),g=(art.st||[
   const ds=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]);const col=k=>P[k]||'#cccccc';
   const m=col(ds[0]||'1'),a=col(ds[1]||ds[0]||'2'),byL=ds.slice().sort((x,y)=>cpLum(col(x))-cpLum(col(y)));
   const base=Object.assign({},P,{m:m,a:a,x:a,g:a,l:col(byL[byL.length-1]||'1'),d:col(byL[0]||'1')});
-  const sh=Object.assign({},base);'12345678'.split('').forEach(k=>{sh[k]=cpHue(P[k],150,.06)});['m','a','x','g','l','d'].forEach(k=>{sh[k]=cpHue(base[k],150,.06)});sh.g='#fff6a0';
+  const shp=art.shpal||{},sh=Object.assign({},base);'12345678'.split('').forEach(k=>{sh[k]=shp[k]||cpHue(P[k],150,.06)});
+  const sc=k=>sh[k]||'#cccccc',sL=ds.slice().sort((x,y)=>cpLum(sc(x))-cpLum(sc(y)));
+  Object.assign(sh,{m:sc(ds[0]||'1'),a:sc(ds[1]||ds[0]||'2'),x:sc(ds[1]||ds[0]||'2'),l:sc(sL[sL.length-1]||'1'),d:sc(sL[0]||'1'),g:'#fff6a0'});
   return [base,sh]}
+/* 閃亮版顏色（2026/11/30）：小孩自己挑，或用快速配色。沒挑的顏色自動換色相 */
+function cpRamp(h,S){const t=Math.max(0,Math.min(1,cpLum(h)/255))*(S.length-1),i=Math.min(S.length-2,Math.floor(t)),f=t-i,a=cpHex(S[i]),b=cpHex(S[i+1]);return cpToHex(a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f)}
+const CP_SHPRE=[['auto','🤖 自動',(h)=>cpHue(h,150,.06)],['gold','🌟 金光閃閃',h=>cpRamp(h,['#7a4a00','#d89a00','#ffd84a','#fff7c8'])],['candy','🍬 粉彩糖果',h=>cpHue(h,40,.12)],['night','🌙 星空',h=>cpRamp(h,['#1a1640','#3d3a9a','#8a7ae6','#e6deff'])],['ice','❄️ 冰晶',h=>cpRamp(h,['#1c4a7a','#4aa0d8','#a8e4ff','#f2fbff'])],['rainbow','🌈 彩虹',(h,i)=>cpHue(h,60*(i+1),.05)]];
 function cpReg(types){if(!types)return;Object.keys(types).forEach(k=>{const T=types[k],A=T&&T.art;if(!A||!A.st)return;
   const st=[0,1,2,3].map(i=>{for(const j of [i,i+1,i+2,i+3,i-1,i-2,i-3]){const g=A.st[j];if(g&&g.length)return g}return ['o']});
   PXS[k]=st.map(g=>g.join(NL));PETPAL[k]=cpPal(A);PXSP[k]=1;PEMO[k]='🎨';const a=PETPAL[k][0],b=PETPAL[k][1];PCOL[k]=[a.m,a.l,a.d,b.m,b.d,b.l];
@@ -1432,12 +1437,13 @@ function cpBlank(n){return Array.from({length:n},()=>'.'.repeat(n))}
 function studioEdit(id){const c=id?CPS.L.find(x=>x.id===id):null,d=c?JSON.parse(JSON.stringify(c.data)):{};
   const st=[0,1,2,3].map(i=>d.st&&d.st[i]&&d.st[i].length?d.st[i].map(r=>r.split('')):null);if(!st[3])st[3]=cpBlank(24).map(r=>r.split(''));
   const ro=!!c&&!CPS.parent&&(c.status==='上架'||c.status==='下架');
-  CPS.ed={id:c?c.id:null,c:c,name:c?c.name:'',st:st,cur:3,pal:Object.assign({},CP_DEFPAL,d.pal||{}),key:'1',tool:'pen',undo:[],say:(d.say||['嗷～','嘿！','好開心♪']).concat(['','','']).slice(0,3),
+  CPS.ed={id:c?c.id:null,c:c,name:c?c.name:'',st:st,cur:3,pal:Object.assign({},CP_DEFPAL,d.pal||{}),shp:Object.assign({},d.shpal||{}),key:'1',tool:'pen',undo:[],say:(d.say||['嗷～','嘿！','好開心♪']).concat(['','','']).slice(0,3),
     voice:d.voice||'mon',skills:[0,1,2,3].map(i=>(d.skills||[])[i]||{n:CP_FXN[CPS.fx[[2,3,10,14][i]]],fx:CPS.fx[[2,3,10,14][i]]}),theme:d.theme||'pxdragon',memo:d.memo||'',price:c?c.price:40,ro:ro,anim:'walk'};
   studioDraw()}
 function cpGrid(){const E=CPS.ed;return E.st[E.cur]}
 function studioData(){const E=CPS.ed,used={};E.st.forEach(g=>g&&g.forEach(r=>r.forEach(c=>used[c]=1)));const pal={};CP_KEYS.forEach(k=>{if(used[k])pal[k]=E.pal[k]});
-  return {st:E.st.map(g=>{if(!g)return null;const R=g.map(r=>r.join(''));return R.some(r=>/[^.]/.test(r))?R:null}),pal:pal,voice:E.voice,say:E.say.filter(String),skills:E.skills,theme:E.theme,memo:E.memo}}
+  const shpal={};'12345678'.split('').forEach(k=>{if(used[k]&&E.shp[k])shpal[k]=E.shp[k]});
+  return {st:E.st.map(g=>{if(!g)return null;const R=g.map(r=>r.join(''));return R.some(r=>/[^.]/.test(r))?R:null}),pal:pal,shpal:shpal,voice:E.voice,say:E.say.filter(String),skills:E.skills,theme:E.theme,memo:E.memo}}
 function studioDraw(){const E=CPS.ed,ro=E.ro;
   $('#stuB').innerHTML=`<div class="stucard"><button class="stuback" onclick="studioList()">‹ 回列表</button>
    <label class="stul">名字</label><input id="cpName" class="stuin" maxlength="10" value="${esc(E.name)}" placeholder="例如：方塊龍" ${ro?'disabled':''} oninput="CPS.ed.name=this.value">
@@ -1455,6 +1461,7 @@ function studioDraw(){const E=CPS.ed,ro=E.ro;
      <button class="no" onclick="studioClear()">🗑️ 清空</button></div>`}`:
     `<div class="stucard mu" style="text-align:center">這個階段還沒畫 ${ro?'':`<br><button class="stubig" onclick="studioNewStage()">開始畫${CP_STG[E.cur]}</button>`}</div>`}
    </div>
+   <div class="stucard" id="cpShC">${studioShCard()}</div>
    <div class="stucard"><h4>🔊 叫聲和說話</h4>
     <select class="stuin" ${ro?'disabled':''} onchange="CPS.ed.voice=this.value">${CP_VOICE.map(([k,t])=>`<option value="${k}" ${E.voice===k?'selected':''}>${t}</option>`).join('')}</select>
     <div class="stu3">${E.say.map((s,i)=>`<input class="stuin" maxlength="10" value="${esc(s)}" placeholder="說的話 ${i+1}" ${ro?'disabled':''} oninput="CPS.ed.say[${i}]=this.value">`).join('')}</div></div>
@@ -1464,7 +1471,7 @@ function studioDraw(){const E=CPS.ed,ro=E.ro;
     <input class="stuin" maxlength="14" value="${esc(E.memo)}" placeholder="紀念品名字，例如：方塊龍的小鱗片" ${ro?'disabled':''} oninput="CPS.ed.memo=this.value"></div>
    ${ro?'<div class="stucard mu">已經上架了，要修改請找爸媽。</div>':`<div class="stucard stubtns">${CPS.parent?`<label class="mu">價格 🪙<input id="cpPrice" type="number" min="0" max="500" value="${E.price}" style="width:70px"></label>`:''}
     <button onclick="studioSave(0,this)">💾 存草稿</button><button class="go" onclick="studioSave(1,this)">${CPS.parent?'🚀 上架':'🚀 送給爸媽'}</button></div>`}`;
-  if(E.st[E.cur]){studioCv();studioPv()}}
+  if(E.st[E.cur]){studioCv();studioPv()}else studioShPv()}
 function studioFx(i,f){const s=CPS.ed.skills[i];if(!s.n||Object.values(CP_FXN).indexOf(s.n)>=0)s.n=CP_FXN[f]||s.n;s.fx=f;studioDraw()}
 function studioStage(i){CPS.ed.cur=i;CPS.ed.undo=[];studioDraw()}
 function studioNewStage(){const E=CPS.ed;E.st[E.cur]=cpBlank(E.st[3]?E.st[3].length:24).map(r=>r.split(''));studioDraw()}
@@ -1497,7 +1504,7 @@ function cpPaint(i,j){const E=CPS.ed,G=cpGrid();if(i<0||j<0||j>=G.length||i>=G.l
 function cpFill(G,i,j,v){const t=G[j][i];if(t===v)return;const n=G.length,q=[[i,j]];while(q.length){const [a,b]=q.pop();if(a<0||b<0||a>=n||b>=n||G[b][a]!==t)continue;G[b][a]=v;q.push([a+1,b],[a-1,b],[a,b+1],[a,b-1])}}
 /* ---------- 預覽：用真正的寵物畫法，會走、會跳、會眨眼 ---------- */
 let CPA_T=0,CPA_K=0;
-function studioPv(){if(!$('#cpPv'))return;cpReg({_cpv:{art:Object.assign(studioData(),{st:CPS.ed.st.map((g,i)=>i===CPS.ed.cur?g.map(r=>r.join('')):(g?g.map(r=>r.join('')):null))})}});
+function studioPv(){studioShPv();if(!$('#cpPv'))return;cpReg({_cpv:{art:Object.assign(studioData(),{st:CPS.ed.st.map((g,i)=>i===CPS.ed.cur?g.map(r=>r.join('')):(g?g.map(r=>r.join('')):null))})}});
   const cur=CPS.ed.cur;CPS.ed.pvSt=[1,2,3,4][cur];studioPvFrame();if(!CPA_T)studioPvRun()}
 function studioPvRun(){clearInterval(CPA_T);CPA_K=0;const box=$('#cpPv');if(!box)return;box.className='stupv a-'+CPS.ed.anim;CPA_T=setInterval(()=>{if(!$('#cpPv')){clearInterval(CPA_T);CPA_T=0;return}CPA_K++;studioPvFrame()},260);studioPvFrame()}
 function studioPvFrame(){const E=CPS&&CPS.ed,box=$('#cpPv');if(!E||!box)return;const a=E.anim,k=CPA_K;
@@ -1544,12 +1551,34 @@ function cpPixelate(img,n,nc,outline){const K=8,cv=document.createElement('canva
   const g=cells.map(r=>r.map(c=>{if(!c)return '.';let bi=0,bd=1e9;C.forEach((cc,i)=>{const d=dist(c,cc);if(d<bd){bd=d;bi=i}});return keys[bi]}));
   if(outline){const o=g.map(r=>r.slice());for(let j=0;j<n;j++)for(let i=0;i<n;i++)if(g[j][i]==='.'&&[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>{const v=(g[j+b]||[])[i+a];return v&&v!=='.'&&v!=='o'}))o[j][i]='o';return {g:o,pal:pal}}
   return {g:g,pal:pal}}
+/* ---------- ✨ 閃亮版顏色 ---------- */
+function studioShKeys(){const E=CPS.ed,cnt={};E.st.forEach(g=>g&&g.forEach(r=>r.forEach(c=>{if(c>='1'&&c<='8')cnt[c]=(cnt[c]||0)+1})));return Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])}
+function studioShCol(k){const E=CPS.ed;return E.shp[k]||cpHue(E.pal[k],150,.06)}
+function studioShCard(){const E=CPS.ed,K=studioShKeys(),mine=!E.ro||(E.c&&E.c.by===CPS.me);
+  return `<h4>✨ 閃亮版顏色</h4><div class="mu">寵物照顧得好，長大有機會變成閃亮版。閃亮版長什麼顏色，你自己決定！</div>
+   <div class="stushv"><div><div id="cpShN"></div><span>普通</span></div><div class="sh"><div id="cpShS"></div><span>✨ 閃亮版</span></div></div>
+   ${K.length?`${mine?`<div class="stushp">${CP_SHPRE.map(([k,t])=>`<button onclick="studioShPre('${k}')">${t}</button>`).join('')}</div>`:''}
+   <div class="stushc">${K.map(k=>`<div><i style="background:${E.pal[k]}"></i><b>→</b>${mine?`<button onclick="studioShPick('${k}')" style="background:${studioShCol(k)}"></button>`:`<i style="background:${studioShCol(k)}"></i>`}${E.shp[k]?'':'<small>自動</small>'}</div>`).join('')}</div>
+   ${mine?'<div class="mu">點右邊的顏色可以自己挑。</div>':''}
+   ${E.ro&&mine?'<button class="stubig" onclick="studioShSave(this)">💾 存閃亮版顏色</button><div class="mu" style="text-align:center">上架以後也可以改閃亮版顏色，大家養的閃亮版會一起變。</div>':''}`:'<div class="mu">先畫圖，這裡就會出現顏色。</div>'}`}
+let CPSH_T=0;function studioShPv(){clearTimeout(CPSH_T);CPSH_T=setTimeout(studioShPv0,250)}
+function studioShPv0(){const E=CPS&&CPS.ed;if(!E||!$('#cpShN'))return;const ks=studioShKeys().join('');if(E.shK!=null&&E.shK!==ks){E.shK=ks;return studioShRe()}E.shK=ks;const d=studioData();if(!d.st[3])return;cpReg({_cpsh:{art:d}});
+  $('#cpShN').innerHTML=petSvg('_cpsh',4,{mood:90},104);$('#cpShS').innerHTML=petSvg('_cpsh',4,{shiny:1,mood:90},104)}
+function studioShRe(){const el=$('#cpShC');if(el){el.innerHTML=studioShCard();CPS.ed.shK=studioShKeys().join('');studioShPv0()}}
+function studioShPre(id){const E=CPS.ed,P=CP_SHPRE.find(x=>x[0]===id);if(!P)return;studioShKeys().forEach((k,i)=>{E.shp[k]=id==='auto'?'':P[2](E.pal[k],i)});
+  Object.keys(E.shp).forEach(k=>{if(!E.shp[k])delete E.shp[k]});studioShRe()}
+function studioShPick(k){const E=CPS.ed,inp=document.createElement('input');inp.type='color';inp.value=studioShCol(k);inp.style.cssText='position:fixed;left:50%;top:50%;opacity:0';document.body.appendChild(inp);
+  inp.oninput=()=>{E.shp[k]=inp.value;studioShRe()};inp.onchange=()=>inp.remove();inp.click()}
+async function studioShSave(btn){const E=CPS.ed;const r=await run(btn,'studioShiny',{id:E.id,shpal:studioData().shpal});if(r&&r.data){if(E.c)E.c.data=r.data;toast(r.msg)}}
 async function studioSave(submit,btn){const E=CPS.ed;E.name=($('#cpName')||{}).value||E.name;if(!E.name.trim())return toast('先幫牠取個名字',1);
   const data=studioData();if(!data.st[3])return toast('「成年」一定要畫喔',1);
   if(submit&&!await ask(`<h3>${CPS.parent?'🚀 上架「'+esc(E.name)+'」？':'🚀 送給爸媽？'}</h3>${studioThumb(data,110)}<div class="mu">${CPS.parent?'上架後大家都能在商店領養。':'爸媽按「上架」以後，大家都能在商店領養牠。'}</div>`,CPS.parent?'上架':'送出'))return;
   const arg={id:E.id,name:E.name.trim(),data:data,submit:!!submit};if(CPS.parent&&$('#cpPrice'))arg.price=+$('#cpPrice').value;
   const r=await run(btn,'studioSave',arg);if(r){E.id=r.id;if(submit)studioLoad(r.id)}}
 document.head.insertAdjacentHTML('beforeend',`<style>
+.stushv{display:flex;gap:10px;margin:8px 0}.stushv>div{flex:1;background:#fff8ea;border-radius:14px;text-align:center;padding:6px 0 4px}.stushv>div.sh{background:linear-gradient(135deg,#fff6c8,#ffe0f2,#dff4ff)}.stushv span{display:block;font-size:13px;font-weight:700;color:#8a7a5a}
+.stushp{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.stushp button{border:0;border-radius:99px;padding:6px 11px;background:#fff3dc;font-weight:700;font-size:13.5px}
+.stushc{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin:6px 0}.stushc>div{display:flex;align-items:center;gap:6px}.stushc i,.stushc button{width:34px;height:34px;border-radius:10px;border:2px solid #0002;display:inline-block;flex:none;padding:0}.stushc button{width:46px;box-shadow:0 0 0 2px #ffd94a}.stushc b{color:#b0a080}.stushc small{color:#a09070;font-size:11px}
 .stu{position:fixed;inset:0;z-index:15;background:#f4f1ea;display:flex;flex-direction:column;font-size:15px;color:#2a2a2a}
 .stuh{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:linear-gradient(90deg,#ffe28a,#ffb3d1);font-size:18px}
 .stux{border:0;background:#fff8;border-radius:50%;width:34px;height:34px;font-size:18px}
