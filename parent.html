@@ -82,6 +82,10 @@ input.amt{font-size:24px;font-weight:700;text-align:right}
 .modal .btns{display:flex;gap:10px;margin-top:14px}.modal .btns button{flex:1;border:0;border-radius:12px;padding:12px;font-weight:700}
 #mNo{background:var(--line)}#mYes{background:var(--blue);color:#fff}
 .hidden{display:none!important}
+.dly{padding:10px 0;border-bottom:1px solid var(--line)}.dly:last-child{border:0}.dhd{display:flex;align-items:center;gap:8px}.dhd .dbar{flex:1;height:7px;border-radius:9px;background:var(--line);overflow:hidden}.dhd .dbar i{display:block;height:100%;background:var(--green)}
+.dtags{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0 0 36px}.dtag{font-size:12.5px;padding:3px 8px;border-radius:99px;background:var(--bg);color:var(--mu)}.dtag.ok{background:#e4f6ea;color:#1d8a4a}.dtag.wait{background:#fff3d6;color:#a87300}.dtag.miss,.dtag.pun{background:#ffe3e5;color:var(--red)}.dtag.skip{text-decoration:line-through}
+.dno{color:var(--red);font-weight:700}.dack{margin:5px 0 0 36px;font-size:12.5px;color:var(--mu)}.dack.bad{color:var(--red)}
+.dy{margin:7px 0 0 36px;padding:8px 10px;background:#fff4f4;border-radius:12px;font-size:13px}.dy>b{color:var(--red)}.dy .dack{margin-left:0}.dyb{display:flex;gap:6px;margin-top:7px}.dyb button{border:0;border-radius:9px;padding:6px 12px;font-weight:700;font-size:13px}.dpun{background:var(--red);color:#fff}.dskip{background:var(--line);color:var(--ink)}
 </style></head><body>
 <div class="wrap">
 <div id="pNav" class="chips pnav hidden"></div>
@@ -1483,6 +1487,7 @@ async function loadHome(pre){
      <div class="acts"><button class="ok" onclick="rv('${x.id}',1)">通過</button><button class="no" onclick="rv('${x.id}',0)">退回</button></div></div>`).join('')}
    ${buys.map(x=>`<div class="it"><div class="ic">${av(x.kid,34)}</div><div class="t"><b>${esc(x.kid)}</b> ${x.type==='兌換'?'要兌換':'買了'}「${esc(x.name)}」<div class="mu">${x.time.slice(5)}・${n(-x.coins)} 金幣${x.type==='兌換'?`・存進存摺 ${n(x.ntd)} 元`:''}</div></div>
      <div class="acts"><button class="ok" onclick="rv('${x.id}',1)">${x.type==='兌換'?'存入':'兌現'}</button><button class="no" onclick="rv('${x.id}',0)">退回</button></div></div>`).join('')}</div>
+  ${old?'':dlyCard(inb.daily)}
   ${(inb.mkt||[]).length?`<div class="card"><div class="row"><h3>🏝️ 市集訂單：要交貨</h3><span class="pill">${inb.mkt.length}</span></div>${inb.mkt.map(o=>`<div class="it"><div class="ic">${av(o.buyer,34)}</div><div class="t"><b>${esc(o.buyer)}</b> 跟${esc(o.seller)}買了「${esc(o.name)}」${o.qty>1?'×'+o.qty:''}<div class="mu">${o.cur==='台幣'?'💵 '+o.total+' 元':'🪙 '+o.total}・交給小孩後按「已交貨」</div></div><div class="acts"><button class="ok" onclick="mkHome('mktShip','${o.id}')">已交貨</button><button class="no" onclick="mkHome('mktCancel','${o.id}')">取消</button></div></div>`).join('')}</div>`:''}
   <div id="calCard">${calCardHtml()}</div>
   <div class="card" onclick="mktOpen()" style="cursor:pointer"><div class="row"><h3>🏝️ 小島市集</h3><span class="mu">›</span></div><div class="mu">海星、海膽和小孩們的攤位都在這裡。上架商品、看所有交易紀錄。</div></div>
@@ -1536,17 +1541,34 @@ async function calDelete(id,d){const e=(CALM&&CALM.list||[]).concat(CAL.list).fi
   try{toast(await call('calDel',{id,d:e.d,all}))}catch(x){return toast(errMsg(x),1)}calRefresh()}
 function calRefresh(){CAL.at=0;calLoad();if(CALM){CALM.key='';if(st.tab==='cal')drawCal()}}
 
+/* ===== ⏰ 每天的事：孩子今天做到哪、提醒按了幾次「等一下」、沒做的一次處罰或算了（2026/11/30） ===== */
+function dlyNm(x){return esc(x.name.replace(/！?沒做會處罰！?/,''))}
+function dlyAck(a,pre){return a?`<div class="dack${a.z?' bad':''}">${pre||''}⏰ 提醒跳出 ${a.s} 次・<b>按「等一下」${a.z} 次</b>${a.g?'・「去做任務」'+a.g+' 次':''}・最後 ${esc(a.t||'')}</div>`:''}
+function dlyTag(t,late){const c=t.status==='通過'?'ok':t.status?'wait':t.h==='處罰'?'pun':t.h==='算了'?'skip':late?'miss':'';
+  return `<span class="dtag ${c}">${{ok:'✅',wait:'🟡',pun:'⚠️',skip:'➖',miss:'❌'}[c]||'⬜'} ${dlyNm(t)}</span>`}
+function dlyMiss(kid,y,L,title,ack){return `<div class="dy"><b>${title} ${L.length} 件：</b>${L.map(t=>dlyNm(t)+(t.must?'<span class="dno">（沒做會處罰）</span>':'')).join('、')}${dlyAck(ack)}
+  <div class="dyb"><button class="dpun" onclick="dlyPun('${esc(kid)}','${y}')">⚠️ 處罰</button><button class="dskip" onclick="dlySkip('${esc(kid)}','${y}')">這次算了</button></div></div>`}
+function dlyLeft(kid,y){const D=INB&&INB.daily,x=D&&D.kids[kid];if(!x)return [];return y===D.today?x.list.filter(t=>!t.status&&!t.h):x.miss}
+function dlyCard(D){if(!D||!D.kids)return '';const K=S.kids.filter(k=>D.kids[k]);if(!K.length)return '';const md=y=>+y.slice(5,7)+'/'+ +y.slice(8),h=new Date().getHours();
+  return `<div class="card"><div class="row"><h3>⏰ 每天的事</h3><span class="mu">${md(D.today)}・${D.late?'晚上 9 點了，沒做的可以處罰':'晚上 9 點後可以處罰'}</span></div>${K.map(k=>{const x=D.kids[k],L=x.list,ok=L.filter(t=>t.status).length,left=L.filter(t=>!t.status&&!t.h);
+    return `<div class="dly"><div class="dhd">${av(k,28)}<b>${esc(PF(k).nick||k)}</b>${L.length?`<span class="mu">${ok} / ${L.length}</span><span class="dbar"><i style="width:${Math.round(ok/L.length*100)}%"></i></span>${ok===L.length?'🎉':''}`:'<span class="mu">今天沒有要提醒的事</span>'}</div>
+     ${L.length?`<div class="dtags">${L.map(t=>dlyTag(t,D.late)).join('')}</div>`:''}
+     ${D.late&&left.length?dlyMiss(k,D.today,left,'今天沒做',x.ack):ok<L.length?dlyAck(x.ack)||(h>=16?'<div class="dack">還沒打開 App 看到提醒</div>':''):''}
+     ${x.miss.length?dlyMiss(k,D.yday,x.miss,'昨天（'+md(D.yday)+'）沒做',x.yack):''}</div>`}).join('')}</div>`}
+function dlyPun(kid,y){const L=dlyLeft(kid,y);if(!L.length)return;awardBox('處罰',kid,{name:'沒做：'+L.map(t=>t.name.replace(/！?沒做會處罰！?/,'')).join('、')+'（'+(+y.slice(5,7))+'/'+(+y.slice(8))+'）',rmd:{ymd:y,ids:L.map(t=>t.id)}})}
+async function dlySkip(kid,y){const L=dlyLeft(kid,y);if(!L.length)return;if(!await ask(`<h3>這次算了？</h3>${esc(kid)}：${L.map(dlyNm).join('、')}<div class="mu">不處罰，這幾件就不會再列出來</div>`,'這次算了','取消'))return;
+  const r=await run(null,'rmdMark',{kid:kid,ymd:y,ids:L.map(t=>t.id)});if(r&&r.inbox)loadHome({inbox:r.inbox})}
 /* ===== 發金幣／處罰／團隊 ===== */
 let pickKids=[];
 function kidPicker(){return `<div class="chips" id="pk">${S.kids.map(k=>`<button type="button" class="chip ${pickKids.includes(k)?'on':''}" onclick="togKid('${esc(k)}',this)">${kidLab(k)}</button>`).join('')}</div>`}
 function togKid(k,el){pickKids=pickKids.includes(k)?pickKids.filter(x=>x!==k):pickKids.concat(k);el.classList.toggle('on')}
 // 獎勵、處罰合併成一個視窗，用圖示切換
 let AW={};
-async function awardBox(kind,kid){pickKids=kid?[kid]:[];AW={kind:kind||'獎勵'};
+async function awardBox(kind,kid,opt){pickKids=kid?[kid]:[];AW={kind:kind||'獎勵'};opt=opt||{};
   if(!await ask(`<h3>🎁 獎勵 ／ ⚠️ 處罰</h3><div class="chips" id="aw_k"></div><label>給誰</label>${kidPicker()}<label id="aw_nl">名稱</label><input id="aw_n">
    <div class="two"><div><label id="aw_el">經驗</label><input id="aw_e" type="number" inputmode="numeric" value="0"></div><div><label id="aw_cl">金幣</label><input id="aw_c" type="number" inputmode="numeric" value="0"></div></div>
-   <div class="mu" id="aw_h"></div>`,'確定',undefined,drawAw))return;
-  const r=await run(null,'award',{kids:pickKids,kind:AW.kind,name:$('#aw_n').value,exp:+$('#aw_e').value,coins:+$('#aw_c').value});
+   <div class="mu" id="aw_h"></div>`,'確定',undefined,()=>{drawAw();if(opt.name)$('#aw_n').value=opt.name}))return;
+  const r=await run(null,'award',{kids:pickKids,kind:AW.kind,name:$('#aw_n').value,exp:+$('#aw_e').value,coins:+$('#aw_c').value,rmd:opt.rmd&&pickKids.length===1&&pickKids[0]===kid?opt.rmd:undefined});
   if(!r)return;if(st.tab==='home')loadHome({inbox:r.inbox});else loadKid()}
 function drawAw(){const pun=AW.kind==='處罰';chips($('#aw_k'),['獎勵','處罰'],AW.kind,v=>{AW.kind=v;drawAw()},v=>v==='處罰'?'⚠️ 處罰':'🎁 獎勵');
   $('#aw_nl').textContent=pun?'原因':'名稱';$('#aw_n').placeholder=pun?'例如：沒洗碗':'例如：幫忙搬東西';
