@@ -1310,7 +1310,9 @@ const CAL_BIG=/生日|出遊|旅行|旅遊|露營|出國|樂園|過年|畢業|�
 const CAL_WD='日一二三四五六',CAL_KC=['#ff8a4c','#e86aa6','#4c9dff','#36b37e','#9b6bff'];
 function calIc(t){for(const [r,i] of CAL_IC)if(r.test(t))return i;return '📌'}
 const CAL_PAR=['海星','海膽'];
-function calKc(name,kids){const i=(kids||[]).indexOf(name);return name==='全家'?'#8a7a5a':name==='爸媽'?'#5c7cfa':name==='海星'?'#159a86':name==='海膽'?'#8a5cd0':CAL_KC[(i<0?4:i)%5]}
+const CAL_FAM='linear-gradient(90deg,#ff8a4c,#e86aa6,#8a5cd0,#4c9dff,#159a86)';   /* 全家＝五個人的顏色混在一起（2026/12/3 使用者選的） */
+function calDotBg(e,kids){const w=e.who||[];return !w.length?CAL_FAM:w.length===1?calKc(w[0],kids):'linear-gradient(90deg,'+w.map(n=>calKc(n,kids)).join(',')+')'}
+function calKc(name,kids){const i=(kids||[]).indexOf(name);return name==='全家'?CAL_FAM:name==='爸媽'?'#5c7cfa':name==='海星'?'#159a86':name==='海膽'?'#8a5cd0':CAL_KC[(i<0?4:i)%5]}
 function calD(s){const p=String(s).split('-');return new Date(+p[0],p[1]-1,+p[2],12)}
 function calYmd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 function calAddD(s,n){const d=calD(s);d.setDate(d.getDate()+n);return calYmd(d)}
@@ -1328,13 +1330,13 @@ function calChips(e,kids){return (e.who&&e.who.length?e.who:['全家']).map(n=>`
 function calItem(e,o){o=o||{};const r=o.today&&e.d2>=o.today?(e.d<=o.today?'今天':calRel(o.today,e.d)):'';
   return `<div class="cit"><div class="cic">${calIc(e.title)}</div><div class="ct"><b>${esc(calTitle(e))}</b> ${calChips(e,o.kids)}<div class="mu">${calWhen(e)}${r?' ・<b class="crel">'+r+'</b>':''}${e.loc?' ・📍'+esc(e.loc):''}</div></div>${o.del?`${e.rec?'':`<button class="cdel" onclick="calEdit('${e.id}')">✏️</button>`}<button class="cdel" onclick="calDelete('${e.id}','${e.d}')">🗑️</button>`:''}</div>`}
 // 之後的行程倒數小卡（有日期）
-function calCount(list,today,kids){return list.length?`<div class="ccw">${list.map(e=>`<div class="ccount">${calIc(e.title)} <b>${esc(calTitle(e))}</b> ${e.pa||e.who&&e.who.length?calChips(e,kids):''}<div class="mu">${calWhen(e)}・還有 <b class="crel">${calDiff(today,e.d)}</b> 天</div></div>`).join('')}</div>`:''}
+function calCount(list,today,kids){return list.length?`<div class="ccw">${list.map(e=>`<div class="ccount">${calIc(e.title)} <b>${esc(calTitle(e))}</b> ${calChips(e,kids)}<div class="mu">${calWhen(e)}・還有 <b class="crel">${calDiff(today,e.d)}</b> 天</div></div>`).join('')}</div>`:''}
 function calOn(list,d){return list.filter(e=>e.d<=d&&(e.d2||e.d)>=d)}
 // 月曆（m 從 0 開始）
 function calMonth(y,m,list,sel,today,kids){const first=new Date(y,m,1,12).getDay(),days=new Date(y,m+1,0).getDate();
   let h='<div class="cgrid">'+[...CAL_WD].map(w=>`<div class="cwd">${w}</div>`).join('');for(let i=0;i<first;i++)h+='<div></div>';
   for(let d=1;d<=days;d++){const s=calYmd(new Date(y,m,d,12)),ev=calOn(list,s);
-    h+=`<div class="cday${s===today?' tdy':''}${s===sel?' sel':''}" onclick="calPick('${s}')"><span>${d}</span><div class="cdots">${ev.slice(0,4).map(e=>`<i style="background:${calKc(e.who&&e.who.length===1?e.who[0]:'全家',kids)}"></i>`).join('')}</div></div>`}
+    h+=`<div class="cday${s===today?' tdy':''}${s===sel?' sel':''}" onclick="calPick('${s}')"><span>${d}</span><div class="cdots">${ev.slice(0,4).map(e=>`<i style="background:${calDotBg(e,kids)}"></i>`).join('')}</div></div>`}
   return h+'</div>'}
 // 新增行程的表單（kid：小孩版，只能選自己或全家）
 function calFormHtml(date,kids,kid,ev){const ed=ev||null,dys=ed&&ed.all?calDiff(ed.d,ed.d2)+1:1,ppl=CAL_PAR.concat(kids||[]),ew=ed?(ed.who&&ed.who.length?ed.who:ppl):kid?[kid]:ppl,sl=ed?calSlotOf(ed):'all';
