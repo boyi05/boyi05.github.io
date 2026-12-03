@@ -2060,10 +2060,10 @@ async function calLoad(){if(CAL.busy)return;CAL.busy=1;if(!CAL.at&&!CAL.list.len
 // 小島首頁：這週全家的行程（不分是誰的）＋大事倒數
 function calCardHtml(){if(Date.now()-CAL.at>60000)setTimeout(calLoad,0);const t=S.today,wk=calAddD(t,7);
   const mine=CAL.list.filter(e=>e.d2>=t&&e.d<=wk);
-  const big=CAL.list.filter(e=>CAL_BIG.test(e.title)&&e.d>wk).slice(0,3);
+  const big=CAL.list.filter(e=>e.d>wk);   /* 2026/12/3：之後 45 天內的行程全部列出（以前只列名稱有生日、出遊等字的「大事」，使用者沒同意過這個規則） */
   return `<div class="card"><div class="row" style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">📅 最近行程</h3><button class="mini" onclick="go('cal')">看月曆 ›</button></div>
    ${!CAL.at?'<div class="mu" style="padding:6px 0">⏳ 讀取中…</div>':mine.length?mine.map(e=>calItem(e,{today:t,kids:CAL.kids})).join(''):'<div class="mu" style="padding:6px 0">這週沒有行程 ✨</div>'}
-   ${big.length?`<div class="mu" style="margin-top:8px">🎉 期待的大事</div>${calCount(big,t,CAL.kids)}`:''}
+   ${big.length?`<div class="mu" style="margin-top:8px">🗓️ 之後的行程</div>${calCount(big,t,CAL.kids)}`:''}
    <button class="go" style="margin-top:10px" onclick="calNew()">＋ 我要加行程</button></div>`}
 async function drawCal(reset){if(reset||!CALM){const d=calD(S.today);CALM={y:d.getFullYear(),m:d.getMonth(),sel:S.today,list:[],key:''}}
   const y=CALM.y,m=CALM.m,from=calYmd(new Date(y,m,1,12)),to=calYmd(new Date(y,m+1,0,12)),key=from;

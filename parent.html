@@ -1540,9 +1540,9 @@ async function rvSend(ids,fn,arg,hint){ids.forEach(i=>RV_BUSY.add(i));loadHome({
 let CAL={list:[],at:0,busy:0},CALM=null;
 async function calLoad(){if(CAL.busy)return;CAL.busy=1;try{const r=await call('getCal',{from:S.today,to:calAddD(S.today,45)});CAL.list=calSort(r.list);CAL.at=Date.now();CAL.err=''}catch(e){CAL.err=errMsg(e);CAL.at=Date.now()}CAL.busy=0;const c=$('#calCard');if(c)c.innerHTML=calCardHtml()}
 function calCardHtml(){if(Date.now()-CAL.at>60000)setTimeout(calLoad,0);const t=S.today,wk=calAddD(t,7);
-  const L=CAL.list.filter(e=>e.d2>=t&&e.d<=wk),later=CAL.list.filter(e=>e.d>wk).slice(0,6);
+  const L=CAL.list.filter(e=>e.d2>=t&&e.d<=wk),later=CAL.list.filter(e=>e.d>wk);   /* 2026/12/3：45 天內全部列出，不再只列 6 筆 */
   return `<div class="card"><div class="row"><h3>📅 這週行程</h3><button class="sbtn" onclick="go('cal')">看月曆 ›</button></div>
-   ${CAL.err?`<div class="mu">⚠️ ${esc(CAL.err)}</div>`:!CAL.at?'<div class="mu">⏳ 讀取中…</div>':L.length?L.slice(0,10).map(e=>calItem(e,{today:t,kids:S.kids})).join(''):'<div class="empty">這週沒有行程 ✨</div>'}
+   ${CAL.err?`<div class="mu">⚠️ ${esc(CAL.err)}</div>`:!CAL.at?'<div class="mu">⏳ 讀取中…</div>':L.length?L.map(e=>calItem(e,{today:t,kids:S.kids})).join(''):'<div class="empty">這週沒有行程 ✨</div>'}
    ${CAL.at&&!CAL.err&&later.length?`<div class="mu" style="margin-top:8px">🗓️ 之後的行程</div>${calCount(later,t,S.kids)}`:''}
    <button class="sbtn" style="margin-top:8px" onclick="calNew()">＋ 新增行程</button></div>`}
 async function drawCal(reset){if(reset||!CALM){const d=calD(S.today);CALM={y:d.getFullYear(),m:d.getMonth(),sel:S.today,list:null,key:''}}
