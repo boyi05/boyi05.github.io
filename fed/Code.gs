@@ -3,6 +3,7 @@
  *
  * 第一次使用：在上方選單選「setup」→ 按「執行」→ 依畫面授權。
  * 之後每天台灣時間 07:00 與 23:00 自動更新，不需要再動。
+ * 市場預期另外每小時試抓一次（Forex Factory 常因請求太多暫時擋住，多試幾次就會成功）。
  * 想改計分門檻、權重：直接改試算表的「規則」分頁。
  * 想加新的公布日期：改「日程」分頁（日期、時間都是美東時間）。
  */
@@ -89,11 +90,13 @@ function setup() {
   ensureSheet_(ss, '預期值', [['key', '公布時間(UTC)', '預期', '前值', '抓取時間']]);
   ensureSheet_(ss, '輸出', [['（程式自動產生，請勿修改）']]);
   ScriptApp.getProjectTriggers().forEach(function (t) {
-    if (t.getHandlerFunction() === 'update') ScriptApp.deleteTrigger(t);
+    var f = t.getHandlerFunction();
+    if (f === 'update' || f === 'updateForecasts') ScriptApp.deleteTrigger(t);
   });
   [7, 23].forEach(function (h) {
     ScriptApp.newTrigger('update').timeBased().atHour(h).everyDays(1).inTimezone(TZ_TW).create();
   });
+  ScriptApp.newTrigger('updateForecasts').timeBased().everyHours(1).create();
   update();
   Logger.log('完成。試算表網址：' + ss.getUrl());
 }
@@ -123,6 +126,15 @@ function update() {
   result.errors = errors;
   out.getRange('A2').setValue(JSON.stringify(result));
   out.getRange('A3').setValue('最後更新：' + Utilities.formatDate(now, TZ_TW, 'yyyy/MM/dd HH:mm') + (errors.length ? '　錯誤：' + errors.join('；') : ''));
+}
+
+/** 每小時只抓市場預期（很輕量）；抓到新的預期值才重新計算 */
+function updateForecasts() {
+  var ss = getSS_();
+  var events = fetchFF_();
+  var before = JSON.stringify(readForecasts_(ss));
+  saveForecasts_(ss, events);
+  if (JSON.stringify(readForecasts_(ss)) !== before) update();
 }
 
 /** 網頁讀資料用 */
@@ -219,9 +231,14 @@ function fetchFred_(id, apiKey) {
 }
 
 function fetchFF_() {
-  var res = UrlFetchApp.fetch(FF_URL, { muteHttpExceptions: true });
-  if (res.getResponseCode() !== 200) throw new Error('回應 ' + res.getResponseCode());
-  return pickFFEvents(JSON.parse(res.getContentText()));
+  var code = 0;
+  for (var i = 0; i < 3; i++) {
+    if (i) Utilities.sleep(15000);
+    var res = UrlFetchApp.fetch(FF_URL, { muteHttpExceptions: true, headers: { 'User-Agent': 'Mozilla/5.0 (family dashboard)' } });
+    code = res.getResponseCode();
+    if (code === 200) return pickFFEvents(JSON.parse(res.getContentText()));
+  }
+  throw new Error('回應 ' + code + '（暫時被擋，之後每小時會再試）');
 }
 
 /* ===================== 計算（純函式，可單獨測試） ===================== */
