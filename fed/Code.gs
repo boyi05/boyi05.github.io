@@ -253,8 +253,10 @@ function num_(v, dflt) { var n = Number(v); return v === '' || v === null || isN
 function parseFredCsv(text) {
   var lines = String(text).trim().split(/\r?\n/);
   if (!/^[A-Za-z_]+,/.test(lines[0])) throw new Error('FRED 回傳的不是 CSV');
-  return lines.slice(1).map(function (l) { var p = l.split(','); return { d: p[0], v: Number(p[1]) }; })
-    .filter(function (o) { return /^\d{4}-\d{2}-\d{2}$/.test(o.d) && !isNaN(o.v) && o.v !== null && String(o.v) !== ''; });
+  // 缺資料的日子 FRED 會給空白或「.」，要跳過（不能當成 0）
+  return lines.slice(1).map(function (l) { var p = l.split(','); return { d: p[0], raw: (p[1] || '').trim() }; })
+    .filter(function (o) { return /^\d{4}-\d{2}-\d{2}$/.test(o.d) && o.raw !== '' && o.raw !== '.' && !isNaN(Number(o.raw)); })
+    .map(function (o) { return { d: o.d, v: Number(o.raw) }; });
 }
 
 function pickFFEvents(list) {
