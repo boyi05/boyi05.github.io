@@ -163,7 +163,7 @@ function ensureSheet_(ss, name, rows) {
   sh = ss.insertSheet(name);
   var w = rows.reduce(function (m, r) { return Math.max(m, r.length); }, 0);
   var padded = rows.map(function (r) { while (r.length < w) r = r.concat(['']); return r; });
-  sh.getRange(1, 1, padded.length, w).setValues(padded);
+  sh.getRange(1, 1, padded.length, w).setNumberFormat('@').setValues(padded);
   sh.setFrozenRows(1);
   return sh;
 }
@@ -184,9 +184,14 @@ function readRules_(ss) {
 }
 
 function readSchedule_(ss) {
+  // 試算表會把「2026-12-09」「08:30」自動變成日期／時間格式，要用試算表自己的時區轉回文字
+  var tz = ss.getSpreadsheetTimeZone();
   return ss.getSheetByName('日程').getDataRange().getValues().slice(1).filter(function (r) { return r[0] && r[1]; }).map(function (r) {
-    var d = r[1] instanceof Date ? Utilities.formatDate(r[1], TZ_ET, 'yyyy-MM-dd') : String(r[1]);
-    var t = r[2] instanceof Date ? Utilities.formatDate(r[2], TZ_ET, 'HH:mm') : String(r[2] || '08:30');
+    var d = r[1] instanceof Date ? Utilities.formatDate(r[1], tz, 'yyyy-MM-dd') : String(r[1]).trim().replace(/\//g, '-');
+    var t = r[2] instanceof Date ? Utilities.formatDate(r[2], tz, 'HH:mm') : String(r[2] || '08:30').trim().slice(0, 5);
+    var dm = d.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (dm) d = dm[1] + '-' + ('0' + dm[2]).slice(-2) + '-' + ('0' + dm[3]).slice(-2);
+    if (/^\d:/.test(t)) t = '0' + t;
     return { type: String(r[0]), at: Utilities.parseDate(d + ' ' + t, TZ_ET, 'yyyy-MM-dd HH:mm').toISOString() };
   });
 }
