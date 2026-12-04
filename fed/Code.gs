@@ -1,0 +1,445 @@
+/**
+ * 美國升降息儀表板 — 自動更新程式（Google Apps Script）
+ *
+ * 第一次使用：在上方選單選「setup」→ 按「執行」→ 依畫面授權。
+ * 之後每天台灣時間 07:00 與 23:00 自動更新，不需要再動。
+ * 想改計分門檻、權重：直接改試算表的「規則」分頁。
+ * 想加新的公布日期：改「日程」分頁（日期、時間都是美東時間）。
+ */
+
+var TZ_TW = 'Asia/Taipei';
+var TZ_ET = 'America/New_York';
+var FF_URL = 'https://nfs.faireconomy.media/ff_calendar_thisweek.json';
+
+// 各指標用到的 FRED 資料代碼
+var SERIES = {
+  PCEPILFE: 'core PCE 物價指數',
+  CPILFESL: '核心 CPI 指數',
+  UNRATE: '失業率',
+  PAYEMS: '非農就業人數',
+  CES0500000003: '平均時薪',
+  DCOILWTICO: 'WTI 油價',
+  SP500: 'S&P 500',
+  EFFR: '聯邦基金有效利率',
+  NROU: '自然失業率（CBO）'
+};
+
+// Forex Factory 上的事件名稱（用來抓市場預期）
+var FF_TITLES = {
+  core_pce: 'Core PCE Price Index m/m',
+  core_cpi: 'Core CPI m/m',
+  unrate: 'Unemployment Rate',
+  nfp: 'Non-Farm Employment Change',
+  ahe: 'Average Hourly Earnings m/m'
+};
+
+// 各指標對應的公布類型（「日程」分頁的第一欄）
+var RELEASE_TYPE = { core_pce: 'PCE', core_cpi: 'CPI', unrate: '就業', nfp: '就業', ahe: '就業' };
+
+var DEFAULT_RULES = [
+  ['key', '指標', '縮寫', '權重', '偏升息門檻', '偏降息門檻', '說明（改門檻後說明會自動更新在網頁上）'],
+  ['core_pce', '核心 PCE', 'Core PCE', 2, 2.5, 2.5, '年增率高於門檻且比 3 個月前高 → 偏升息；低於門檻且比 3 個月前低 → 偏降息'],
+  ['core_cpi', '核心 CPI', 'Core CPI', 1, 0.25, 0.17, '月增率 3 個月平均高於升息門檻 → 偏升息；低於降息門檻 → 偏降息'],
+  ['unrate', '失業率', 'UR', 2, 0, 0.3, '比 3 個月前低 → 偏升息；比 3 個月前高出降息門檻以上 → 偏降息'],
+  ['nfp', '非農', 'NFP', 1, 150, 50, '新增就業 3 個月平均（千人）高於升息門檻 → 偏升息；低於降息門檻 → 偏降息'],
+  ['ahe', '時薪年增', 'AHE', 1, 3.5, 3.0, '年增率高於升息門檻 → 偏升息；低於降息門檻 → 偏降息'],
+  ['wti', '油價', 'WTI', 1, 10, -10, '比 3 個月前漲超過升息門檻 % → 偏升息；跌超過降息門檻 % → 偏降息'],
+  ['spx', '標普 500', 'SPX', 1, '', -10, '距一年高點跌幅超過降息門檻 % → 偏降息（市場重挫會讓聯準會較謹慎）'],
+  ['taylor', '泰勒法則', 'Taylor', 1, 0.5, -0.5, '建議利率比實際利率高出升息門檻以上 → 偏升息；低於降息門檻 → 偏降息']
+];
+
+var DEFAULT_SETTINGS = [
+  ['項目', '值', '說明'],
+  ['綜合偏升息門檻', 3, '總分大於等於這個數字，顯示「偏升息」'],
+  ['綜合偏降息門檻', -3, '總分小於等於這個數字，顯示「偏降息」'],
+  ['泰勒法則中性利率', 0.5, '實質中性利率 r*（%），常見假設 0.5～1'],
+  ['FRED API 金鑰', '', '平常留白。只有 FRED 擋住免金鑰下載時才需要填'],
+  ['FedWatch 網址', 'https://www.cmegroup.com/markets/interest-rates/cme-fedwatch-tool.html', ''],
+  ['財經M平方網址', 'https://www.macromicro.me/', '']
+];
+
+// 日程：類型、美東日期、美東時間（BLS、BEA、聯準會公布的官方日程）
+var DEFAULT_SCHEDULE = [
+  ['類型', '美東日期', '美東時間', '備註'],
+  ['PCE', '2026-10-29', '08:30', '9 月資料'], ['PCE', '2026-11-25', '08:30', '10 月資料'], ['PCE', '2026-12-23', '08:30', '11 月資料'],
+  ['PCE', '2027-01-28', '08:30', ''], ['PCE', '2027-02-25', '08:30', ''], ['PCE', '2027-03-31', '08:30', ''], ['PCE', '2027-04-29', '08:30', ''],
+  ['PCE', '2027-05-27', '08:30', ''], ['PCE', '2027-06-25', '08:30', ''], ['PCE', '2027-07-29', '08:30', ''], ['PCE', '2027-08-25', '08:30', ''],
+  ['PCE', '2027-09-30', '08:30', ''], ['PCE', '2027-10-28', '08:30', ''], ['PCE', '2027-11-24', '08:30', ''], ['PCE', '2027-12-22', '08:30', ''],
+  ['CPI', '2026-11-10', '08:30', '10 月資料'], ['CPI', '2026-12-10', '08:30', '11 月資料'],
+  ['CPI', '2027-01-13', '08:30', ''], ['CPI', '2027-02-11', '08:30', ''], ['CPI', '2027-03-10', '08:30', ''], ['CPI', '2027-04-13', '08:30', ''],
+  ['CPI', '2027-05-12', '08:30', ''], ['CPI', '2027-06-10', '08:30', ''], ['CPI', '2027-07-14', '08:30', ''], ['CPI', '2027-08-11', '08:30', ''],
+  ['CPI', '2027-09-14', '08:30', ''], ['CPI', '2027-10-14', '08:30', ''], ['CPI', '2027-11-10', '08:30', ''], ['CPI', '2027-12-10', '08:30', ''],
+  ['就業', '2026-11-06', '08:30', '10 月資料'], ['就業', '2026-12-04', '08:30', '11 月資料'],
+  ['就業', '2027-01-08', '08:30', ''], ['就業', '2027-02-05', '08:30', ''], ['就業', '2027-03-05', '08:30', ''], ['就業', '2027-04-02', '08:30', ''],
+  ['就業', '2027-05-07', '08:30', ''], ['就業', '2027-06-04', '08:30', ''], ['就業', '2027-07-02', '08:30', ''], ['就業', '2027-08-06', '08:30', ''],
+  ['就業', '2027-09-03', '08:30', ''], ['就業', '2027-10-08', '08:30', ''], ['就業', '2027-11-05', '08:30', ''], ['就業', '2027-12-03', '08:30', ''],
+  ['FOMC', '2026-10-28', '14:00', ''], ['FOMC', '2026-12-09', '14:00', ''],
+  ['FOMC', '2027-01-27', '14:00', ''], ['FOMC', '2027-03-17', '14:00', ''], ['FOMC', '2027-04-28', '14:00', ''], ['FOMC', '2027-06-09', '14:00', ''],
+  ['FOMC', '2027-07-28', '14:00', ''], ['FOMC', '2027-09-15', '14:00', ''], ['FOMC', '2027-11-17', '14:00', '10/27 那次只討論策略、不做利率決策']
+];
+
+/* ===================== 進入點 ===================== */
+
+/** 第一次執行：建立分頁、設定每日自動更新、跑一次更新 */
+function setup() {
+  var ss = getSS_();
+  ensureSheet_(ss, '規則', DEFAULT_RULES);
+  ensureSheet_(ss, '設定', DEFAULT_SETTINGS);
+  ensureSheet_(ss, '日程', DEFAULT_SCHEDULE);
+  ensureSheet_(ss, '預期值', [['key', '公布時間(UTC)', '預期', '前值', '抓取時間']]);
+  ensureSheet_(ss, '輸出', [['（程式自動產生，請勿修改）']]);
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'update') ScriptApp.deleteTrigger(t);
+  });
+  [7, 23].forEach(function (h) {
+    ScriptApp.newTrigger('update').timeBased().atHour(h).everyDays(1).inTimezone(TZ_TW).create();
+  });
+  update();
+  Logger.log('完成。試算表網址：' + ss.getUrl());
+}
+
+/** 抓資料、計分、寫入「輸出」分頁 */
+function update() {
+  var ss = getSS_();
+  var settings = readSettings_(ss);
+  var rules = readRules_(ss);
+  var schedule = readSchedule_(ss);
+  var now = new Date();
+
+  var data = {}, errors = [];
+  Object.keys(SERIES).forEach(function (id) {
+    try { data[id] = fetchFred_(id, settings['FRED API 金鑰']); }
+    catch (e) { errors.push(id + '：' + e.message); }
+  });
+
+  try { saveForecasts_(ss, fetchFF_()); } catch (e) { errors.push('Forex Factory：' + e.message); }
+  var forecasts = readForecasts_(ss);
+
+  var out = ss.getSheetByName('輸出');
+  var old = null;
+  try { old = JSON.parse(out.getRange('A2').getValue() || 'null'); } catch (e) {}
+
+  var result = buildDashboard(data, rules, settings, schedule, forecasts, now, old);
+  result.errors = errors;
+  out.getRange('A2').setValue(JSON.stringify(result));
+  out.getRange('A3').setValue('最後更新：' + Utilities.formatDate(now, TZ_TW, 'yyyy/MM/dd HH:mm') + (errors.length ? '　錯誤：' + errors.join('；') : ''));
+}
+
+/** 網頁讀資料用 */
+function doGet() {
+  var json = getSS_().getSheetByName('輸出').getRange('A2').getValue() || '{}';
+  return ContentService.createTextOutput(json).setMimeType(ContentService.MimeType.JSON);
+}
+
+/* ===================== 讀寫試算表 ===================== */
+
+function getSS_() {
+  var ss = null;
+  try { ss = SpreadsheetApp.getActive(); } catch (e) {}
+  if (ss) return ss;
+  var props = PropertiesService.getScriptProperties();
+  var id = props.getProperty('SS_ID');
+  if (id) return SpreadsheetApp.openById(id);
+  ss = SpreadsheetApp.create('美國升降息儀表板');
+  props.setProperty('SS_ID', ss.getId());
+  return ss;
+}
+
+function ensureSheet_(ss, name, rows) {
+  var sh = ss.getSheetByName(name);
+  if (sh) return sh;
+  sh = ss.insertSheet(name);
+  var w = rows.reduce(function (m, r) { return Math.max(m, r.length); }, 0);
+  var padded = rows.map(function (r) { while (r.length < w) r = r.concat(['']); return r; });
+  sh.getRange(1, 1, padded.length, w).setValues(padded);
+  sh.setFrozenRows(1);
+  return sh;
+}
+
+function readSettings_(ss) {
+  var o = {};
+  ss.getSheetByName('設定').getDataRange().getValues().slice(1).forEach(function (r) { o[r[0]] = r[1]; });
+  return o;
+}
+
+function readRules_(ss) {
+  var o = {};
+  ss.getSheetByName('規則').getDataRange().getValues().slice(1).forEach(function (r) {
+    if (!r[0]) return;
+    o[r[0]] = { name: r[1], abbr: r[2], weight: num_(r[3], 1), hike: r[4] === '' ? null : num_(r[4], null), cut: r[5] === '' ? null : num_(r[5], null), text: r[6] };
+  });
+  return o;
+}
+
+function readSchedule_(ss) {
+  return ss.getSheetByName('日程').getDataRange().getValues().slice(1).filter(function (r) { return r[0] && r[1]; }).map(function (r) {
+    var d = r[1] instanceof Date ? Utilities.formatDate(r[1], TZ_ET, 'yyyy-MM-dd') : String(r[1]);
+    var t = r[2] instanceof Date ? Utilities.formatDate(r[2], TZ_ET, 'HH:mm') : String(r[2] || '08:30');
+    return { type: String(r[0]), at: Utilities.parseDate(d + ' ' + t, TZ_ET, 'yyyy-MM-dd HH:mm').toISOString() };
+  });
+}
+
+function readForecasts_(ss) {
+  return ss.getSheetByName('預期值').getDataRange().getValues().slice(1).filter(function (r) { return r[0]; }).map(function (r) {
+    return { key: r[0], at: r[1] instanceof Date ? r[1].toISOString() : String(r[1]), forecast: String(r[2]), previous: String(r[3]) };
+  });
+}
+
+function saveForecasts_(ss, events) {
+  var sh = ss.getSheetByName('預期值');
+  var rows = sh.getDataRange().getValues();
+  var nowStr = new Date().toISOString();
+  events.forEach(function (ev) {
+    var found = false;
+    for (var i = 1; i < rows.length; i++) {
+      var at = rows[i][1] instanceof Date ? rows[i][1].toISOString() : String(rows[i][1]);
+      if (rows[i][0] === ev.key && at === ev.at) {
+        if (ev.forecast) { rows[i][2] = ev.forecast; rows[i][3] = ev.previous; rows[i][4] = nowStr; }
+        found = true;
+      }
+    }
+    if (!found) rows.push([ev.key, ev.at, ev.forecast, ev.previous, nowStr]);
+  });
+  rows = rows.map(function (r) { return [r[0], r[1] instanceof Date ? r[1].toISOString() : String(r[1]), String(r[2]), String(r[3]), String(r[4])]; });
+  sh.getRange(1, 1, rows.length, 5).setNumberFormat('@').setValues(rows);
+}
+
+/* ===================== 抓外部資料 ===================== */
+
+function fetchFred_(id, apiKey) {
+  var start = Utilities.formatDate(new Date(Date.now() - 800 * 864e5), 'UTC', 'yyyy-MM-dd');
+  if (apiKey) {
+    var url = 'https://api.stlouisfed.org/fred/series/observations?series_id=' + id + '&api_key=' + apiKey + '&file_type=json&observation_start=' + start;
+    var j = JSON.parse(UrlFetchApp.fetch(url).getContentText());
+    return j.observations.filter(function (o) { return o.value !== '.'; }).map(function (o) { return { d: o.date, v: Number(o.value) }; });
+  }
+  var res = UrlFetchApp.fetch('https://fred.stlouisfed.org/graph/fredgraph.csv?id=' + id + '&cosd=' + start, { muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) throw new Error('FRED 回應 ' + res.getResponseCode() + '（可在「設定」填 API 金鑰）');
+  return parseFredCsv(res.getContentText());
+}
+
+function fetchFF_() {
+  var res = UrlFetchApp.fetch(FF_URL, { muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) throw new Error('回應 ' + res.getResponseCode());
+  return pickFFEvents(JSON.parse(res.getContentText()));
+}
+
+/* ===================== 計算（純函式，可單獨測試） ===================== */
+
+function num_(v, dflt) { var n = Number(v); return v === '' || v === null || isNaN(n) ? dflt : n; }
+
+function parseFredCsv(text) {
+  var lines = String(text).trim().split(/\r?\n/);
+  if (!/^[A-Za-z_]+,/.test(lines[0])) throw new Error('FRED 回傳的不是 CSV');
+  return lines.slice(1).map(function (l) { var p = l.split(','); return { d: p[0], v: Number(p[1]) }; })
+    .filter(function (o) { return /^\d{4}-\d{2}-\d{2}$/.test(o.d) && !isNaN(o.v) && o.v !== null && String(o.v) !== ''; });
+}
+
+function pickFFEvents(list) {
+  var out = [];
+  (list || []).forEach(function (e) {
+    if (e.country !== 'USD') return;
+    Object.keys(FF_TITLES).forEach(function (k) {
+      if (e.title === FF_TITLES[k]) out.push({ key: k, at: new Date(e.date).toISOString(), forecast: e.forecast || '', previous: e.previous || '' });
+    });
+  });
+  return out;
+}
+
+function ym_(d) { return d.slice(0, 7); }
+function addMonths_(ymStr, n) {
+  var y = Number(ymStr.slice(0, 4)), m = Number(ymStr.slice(5, 7)) - 1 + n;
+  y += Math.floor(m / 12); m = ((m % 12) + 12) % 12;
+  return y + '-' + (m < 9 ? '0' : '') + (m + 1);
+}
+function byMonth_(arr) { var o = {}; (arr || []).forEach(function (x) { o[ym_(x.d)] = x.v; }); return o; }
+function lastMonth_(arr) { return arr && arr.length ? ym_(arr[arr.length - 1].d) : null; }
+function yoySeries_(arr) {
+  var m = byMonth_(arr), out = [];
+  Object.keys(m).sort().forEach(function (k) { var p = m[addMonths_(k, -12)]; if (p) out.push({ m: k, v: (m[k] / p - 1) * 100 }); });
+  return out;
+}
+function momSeries_(arr) {
+  var m = byMonth_(arr), out = [];
+  Object.keys(m).sort().forEach(function (k) { var p = m[addMonths_(k, -1)]; if (p) out.push({ m: k, v: (m[k] / p - 1) * 100 }); });
+  return out;
+}
+function diffSeries_(arr) {
+  var m = byMonth_(arr), out = [];
+  Object.keys(m).sort().forEach(function (k) { var p = m[addMonths_(k, -1)]; if (p !== undefined) out.push({ m: k, v: m[k] - p }); });
+  return out;
+}
+function find_(series, m) { for (var i = 0; i < series.length; i++) if (series[i].m === m) return series[i].v; return null; }
+function atOrBefore_(series, m) { var v = null; series.forEach(function (x) { if (x.m <= m) v = x.v; }); return v; }
+function lastN_(series, n) { return series.slice(Math.max(0, series.length - n)); }
+function r_(v, d) { var p = Math.pow(10, d); return Math.round(v * p) / p; }
+function pct_(v, d) { return v === null || v === undefined ? '—' : r_(v, d).toFixed(d) + '%'; }
+function wan_(k) { return (k >= 0 ? '+' : '') + r_(k / 10, 1).toFixed(1) + '萬'; }
+function mLabel_(m) { return Number(m.slice(5, 7)) + ' 月'; }
+function sig_(hike, cut) { return hike ? 1 : cut ? -1 : 0; }
+
+/** 解析預期值字串，例如 "0.3%"、"82K"、"-15K" */
+function parseFF_(s) {
+  if (s === null || s === undefined) return null;
+  var m = String(s).replace(/,/g, '').match(/^(-?[\d.]+)\s*([KMB%])?/i);
+  if (!m) return null;
+  var v = Number(m[1]), u = (m[2] || '').toUpperCase();
+  if (u === 'M') v *= 1000;
+  return isNaN(v) ? null : v;
+}
+
+/** 由所有原始資料算出網頁要用的內容 */
+function buildDashboard(data, rules, settings, schedule, forecasts, now, old) {
+  var nowIso = now.toISOString();
+  var inds = [];
+  var oldMap = {};
+  ((old && old.indicators) || []).forEach(function (x) { oldMap[x.key] = x; });
+
+  function safe(key, fn) {
+    try { var x = fn(); x.key = key; inds.push(x); }
+    catch (e) { if (oldMap[key]) { var o = oldMap[key]; o.stale = true; inds.push(o); } }
+  }
+  function R(key) { return rules[key] || { name: key, abbr: '', weight: 1, hike: null, cut: null, text: '' }; }
+
+  var corePceY = yoySeries_(data.PCEPILFE), corePceM = momSeries_(data.PCEPILFE);
+  var cpiM = momSeries_(data.CPILFESL);
+  var ur = (data.UNRATE || []).map(function (x) { return { m: ym_(x.d), v: x.v }; });
+  var nfp = diffSeries_(data.PAYEMS);
+  var aheY = yoySeries_(data.CES0500000003), aheM = momSeries_(data.CES0500000003);
+
+  // 實際值（以市場預期的單位）：某月份的數字
+  var actualFor = {
+    core_pce: function (m) { return find_(corePceM, m); },
+    core_cpi: function (m) { return find_(cpiM, m); },
+    unrate: function (m) { return find_(ur, m); },
+    nfp: function (m) { return find_(nfp, m); },
+    ahe: function (m) { return find_(aheM, m); }
+  };
+  var unitFmt = {
+    core_pce: function (v) { return pct_(v, 1); }, core_cpi: function (v) { return pct_(v, 1); },
+    unrate: function (v) { return pct_(v, 1); }, nfp: function (v) { return wan_(v); }, ahe: function (v) { return pct_(v, 1); }
+  };
+  var unitLabel = { core_pce: '月增', core_cpi: '月增', unrate: '', nfp: '', ahe: '月增' };
+  var hawkHigher = { core_pce: true, core_cpi: true, unrate: false, nfp: true, ahe: true };
+
+  function releaseInfo(key) {
+    var type = RELEASE_TYPE[key];
+    var list = schedule.filter(function (s) { return s.type === type; }).map(function (s) { return s.at; }).sort();
+    var last = null, next = null;
+    list.forEach(function (at) { if (at <= nowIso) last = at; else if (!next) next = at; });
+    function fc(at) {
+      if (!at) return null;
+      var t = new Date(at).getTime(), best = null;
+      forecasts.forEach(function (f) { if (f.key === key && Math.abs(new Date(f.at).getTime() - t) < 36 * 3600e3 && f.forecast) best = f.forecast; });
+      return best;
+    }
+    var nf = next ? parseFF_(fc(next)) : null;
+    var info = { last: null, next: next ? { at: next, label: unitLabel[key], forecast: nf === null ? null : unitFmt[key](nf) } : null };
+    if (last) {
+      var etMonth = Utilities.formatDate(new Date(last), TZ_ET, 'yyyy-MM');
+      var refM = addMonths_(etMonth, -1);
+      var act = actualFor[key](refM), f = fc(last), fv = parseFF_(f), beat = null, dir = null;
+      if (act !== null && fv !== null) {
+        var a = key === 'nfp' ? Math.round(act) : r_(act, 1);
+        dir = a === fv ? 'same' : a > fv ? 'above' : 'below';
+        beat = a === fv ? 'same' : ((a > fv) === hawkHigher[key] ? 'hot' : 'cool');
+      }
+      info.last = { at: last, label: unitLabel[key], actual: act === null ? null : unitFmt[key](act), forecast: fv === null ? null : unitFmt[key](fv), beat: beat, dir: dir };
+    }
+    return info;
+  }
+
+  // 1. 核心 PCE
+  safe('core_pce', function () {
+    var c = R('core_pce'), L = corePceY[corePceY.length - 1], p3 = atOrBefore_(corePceY, addMonths_(L.m, -3));
+    var s = sig_(L.v > c.hike && L.v > p3, L.v < c.cut && L.v < p3);
+    return { name: c.name, abbr: c.abbr, display: pct_(L.v, 1), period: mLabel_(L.m), weight: c.weight, signal: s,
+      rule: '年增率 ' + pct_(L.v, 1) + '（3 個月前 ' + pct_(p3, 1) + '）。規則：高於 ' + c.hike + '% 且上升 → 偏升息；低於 ' + c.cut + '% 且下降 → 偏降息',
+      spark: { type: 'line', ref: 2, pts: lastN_(corePceY, 13).map(function (x) { return [x.m, r_(x.v, 2)]; }) }, release: releaseInfo('core_pce') };
+  });
+  // 2. 核心 CPI
+  safe('core_cpi', function () {
+    var c = R('core_cpi'), L = cpiM[cpiM.length - 1];
+    var avg3 = lastN_(cpiM, 3).reduce(function (a, x) { return a + x.v; }, 0) / 3;
+    var s = sig_(avg3 > c.hike, avg3 < c.cut);
+    return { name: c.name, abbr: c.abbr, display: pct_(L.v, 2), period: mLabel_(L.m), weight: c.weight, signal: s,
+      rule: '最新月增 ' + pct_(L.v, 2) + '，3 個月平均 ' + pct_(avg3, 2) + '。規則：平均高於 ' + c.hike + '% → 偏升息；低於 ' + c.cut + '%（約年化 2%）→ 偏降息',
+      spark: { type: 'bar', ref: null, pts: lastN_(cpiM, 12).map(function (x) { return [x.m, r_(x.v, 2)]; }) }, release: releaseInfo('core_cpi') };
+  });
+  // 3. 失業率
+  safe('unrate', function () {
+    var c = R('unrate'), L = ur[ur.length - 1], p3 = atOrBefore_(ur, addMonths_(L.m, -3)), d = r_(L.v - p3, 2);
+    var s = sig_(d < -c.hike || (c.hike === 0 && d < 0), d >= c.cut);
+    return { name: c.name, abbr: c.abbr, display: pct_(L.v, 1), period: mLabel_(L.m), weight: c.weight, signal: s,
+      rule: '失業率 ' + pct_(L.v, 1) + '（3 個月前 ' + pct_(p3, 1) + '）。規則：比 3 個月前低 → 偏升息；高出 ' + c.cut + ' 以上 → 偏降息',
+      spark: { type: 'line', ref: null, pts: lastN_(ur, 13).map(function (x) { return [x.m, x.v]; }) }, release: releaseInfo('unrate') };
+  });
+  // 4. 非農
+  safe('nfp', function () {
+    var c = R('nfp'), L = nfp[nfp.length - 1];
+    var avg3 = lastN_(nfp, 3).reduce(function (a, x) { return a + x.v; }, 0) / 3;
+    var s = sig_(avg3 > c.hike, avg3 < c.cut);
+    return { name: c.name, abbr: c.abbr, display: wan_(L.v), period: mLabel_(L.m), weight: c.weight, signal: s,
+      rule: '最新 ' + wan_(L.v) + '，3 個月平均 ' + wan_(avg3) + '。規則：平均高於 ' + wan_(c.hike) + ' → 偏升息；低於 ' + wan_(c.cut) + ' → 偏降息',
+      spark: { type: 'bar', ref: null, pts: lastN_(nfp, 12).map(function (x) { return [x.m, Math.round(x.v)]; }) }, release: releaseInfo('nfp') };
+  });
+  // 5. 時薪
+  safe('ahe', function () {
+    var c = R('ahe'), L = aheY[aheY.length - 1];
+    var s = sig_(L.v > c.hike, L.v < c.cut);
+    return { name: c.name, abbr: c.abbr, display: pct_(L.v, 1), period: mLabel_(L.m), weight: c.weight, signal: s,
+      rule: '年增率 ' + pct_(L.v, 1) + '。規則：高於 ' + c.hike + '% → 偏升息；低於 ' + c.cut + '% → 偏降息',
+      spark: { type: 'line', ref: null, pts: lastN_(aheY, 13).map(function (x) { return [x.m, r_(x.v, 2)]; }) }, release: releaseInfo('ahe') };
+  });
+  // 6. 油價
+  safe('wti', function () {
+    var c = R('wti'), a = data.DCOILWTICO, L = a[a.length - 1];
+    var t3 = new Date(new Date(L.d).getTime() - 91 * 864e5).toISOString().slice(0, 10), p3 = null;
+    a.forEach(function (x) { if (x.d <= t3) p3 = x.v; });
+    var chg = (L.v / p3 - 1) * 100;
+    var s = sig_(c.hike !== null && chg >= c.hike, c.cut !== null && chg <= c.cut);
+    var mEnd = {}; a.forEach(function (x) { mEnd[ym_(x.d)] = x.v; });
+    var pts = lastN_(Object.keys(mEnd).sort().map(function (k) { return [k, r_(mEnd[k], 1)]; }), 13);
+    return { name: c.name, abbr: c.abbr, display: '$' + L.v.toFixed(1), period: Number(L.d.slice(5, 7)) + '/' + Number(L.d.slice(8, 10)), weight: c.weight, signal: s,
+      rule: '比 3 個月前 ' + (chg >= 0 ? '+' : '') + chg.toFixed(1) + '%。規則：漲超過 ' + c.hike + '% → 偏升息；跌超過 ' + Math.abs(c.cut) + '% → 偏降息',
+      spark: { type: 'line', ref: null, pts: pts }, note: '每日更新・沒有市場預期' };
+  });
+  // 7. 標普 500
+  safe('spx', function () {
+    var c = R('spx'), a = data.SP500, L = a[a.length - 1];
+    var from = new Date(new Date(L.d).getTime() - 365 * 864e5).toISOString().slice(0, 10), hi = 0;
+    a.forEach(function (x) { if (x.d >= from && x.v > hi) hi = x.v; });
+    var dd = (L.v / hi - 1) * 100;
+    var s = sig_(c.hike !== null && dd >= c.hike, c.cut !== null && dd <= c.cut);
+    var mEnd = {}; a.forEach(function (x) { mEnd[ym_(x.d)] = x.v; });
+    var pts = lastN_(Object.keys(mEnd).sort().map(function (k) { return [k, Math.round(mEnd[k])]; }), 13);
+    return { name: c.name, abbr: c.abbr, display: dd.toFixed(1) + '%', period: Number(L.d.slice(5, 7)) + '/' + Number(L.d.slice(8, 10)), weight: c.weight, signal: s,
+      rule: '指數 ' + Math.round(L.v).toLocaleString() + '，距一年高點 ' + dd.toFixed(1) + '%。規則：跌超過 ' + Math.abs(c.cut) + '% → 偏降息',
+      spark: { type: 'line', ref: null, pts: pts }, note: '距一年高點跌幅・每日更新' };
+  });
+  // 8. 泰勒法則：r* + π + 0.5(π − 2) + 1.0 ×（自然失業率 − 失業率）
+  safe('taylor', function () {
+    var c = R('taylor'), rstar = num_(settings['泰勒法則中性利率'], 0.5);
+    var nrou = (data.NROU || []).map(function (x) { return { m: ym_(x.d), v: x.v }; });
+    var effr = (data.EFFR || []);
+    var pts = lastN_(corePceY, 13).map(function (x) {
+      var u = atOrBefore_(ur, x.m), us = atOrBefore_(nrou, x.m);
+      return [x.m, r_(rstar + x.v + 0.5 * (x.v - 2) + (us - u), 2)];
+    });
+    var T = pts[pts.length - 1][1], E = effr[effr.length - 1].v, gap = r_(T - E, 2);
+    var s = sig_(gap >= c.hike, gap <= c.cut);
+    return { name: c.name, abbr: c.abbr, display: pct_(T, 2), period: mLabel_(pts[pts.length - 1][0]), weight: c.weight, signal: s,
+      rule: '建議利率 ' + pct_(T, 2) + '，實際有效利率 ' + pct_(E, 2) + '，差 ' + (gap >= 0 ? '+' : '') + gap.toFixed(2) + '。公式：中性利率 ' + rstar + '% + 核心 PCE + 0.5×（核心 PCE − 2）+（自然失業率 − 失業率）。規則：高出 ' + c.hike + ' 以上 → 偏升息；低於 ' + c.cut + ' → 偏降息',
+      spark: { type: 'line', ref: r_(E, 2), pts: pts }, note: '實際利率 ' + pct_(E, 2) + '・依公式自算' };
+  });
+
+  var score = 0, max = 0;
+  inds.forEach(function (x) { score += x.signal * x.weight; max += x.weight; });
+  var nextFomc = schedule.filter(function (s) { return s.type === 'FOMC' && s.at > nowIso; }).map(function (s) { return s.at; }).sort()[0] || null;
+  return {
+    updated: nowIso, score: score, max: max,
+    hikeAt: num_(settings['綜合偏升息門檻'], 3), cutAt: num_(settings['綜合偏降息門檻'], -3),
+    nextFomc: nextFomc, indicators: inds,
+    links: { fedwatch: settings['FedWatch 網址'], mm: settings['財經M平方網址'] }
+  };
+}

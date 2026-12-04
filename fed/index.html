@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="升降息">
+<meta name="theme-color" content="#f3f2ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<title>美國升降息儀表板</title>
+<style>
+:root{--bg:#f3f2ee;--card:#fff;--fg:#1f1e1d;--muted:#8a8780;--sub:#5f5e5a;--line:rgba(0,0,0,.08);--blue:#2a78d6;--red:#c43a3a;--redbg:#fcebeb;--green:#2f7d1f;--greenbg:#eaf3de;--gray:#f1efe8;--accent:#185fa5;--accentbg:#e6f1fb}
+@media (prefers-color-scheme:dark){:root{--bg:#141413;--card:#1f1f1e;--fg:#f0efec;--muted:#8a8780;--sub:#b4b2a9;--line:rgba(255,255,255,.08);--blue:#5b9be6;--red:#f09595;--redbg:#3a1b1b;--green:#97c459;--greenbg:#1e2a14;--gray:#2c2c2a;--accent:#85b7eb;--accentbg:#10263d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;-webkit-text-size-adjust:100%}
+.wrap{max-width:440px;margin:0 auto;padding:max(10px,env(safe-area-inset-top)) 10px max(12px,env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px}
+.score{font-family:"Songti TC",Georgia,serif;font-size:32px;line-height:1;font-variant-numeric:tabular-nums;min-width:44px}
+.meter{position:relative;height:5px;border-radius:3px;background:var(--line);margin-top:6px}
+.meter i{position:absolute;top:-4px;width:3px;height:13px;border-radius:2px;background:var(--fg)}
+.upd{font-size:10px;color:var(--muted);text-align:right;line-height:1.35}
+.fomc{font-size:11px;color:var(--sub);margin-top:3px}
+.list{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-top:8px;overflow:hidden}
+.r{padding:6px 10px;border-bottom:1px solid var(--line);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.r:last-child{border-bottom:none}
+.l1{display:grid;grid-template-columns:minmax(0,1fr) 58px 58px 44px;gap:6px;align-items:center;font-size:13px}
+.nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ab{font-size:10px;padding:0 4px;border-radius:4px;background:var(--accentbg);color:var(--accent);margin-left:4px;vertical-align:1px}
+.v{text-align:right;font-variant-numeric:tabular-nums;font-size:14px}
+.s{font-size:11px;text-align:center;border-radius:6px;padding:2px 0}
+.up{color:var(--red);background:var(--redbg)}.dn{color:var(--green);background:var(--greenbg)}.nu{color:var(--sub);background:var(--gray)}
+.l2{font-size:11px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hot{color:var(--red)}.cool{color:var(--green)}.soon{color:var(--sub);font-weight:600}
+.ex{display:none;font-size:12px;color:var(--sub);background:var(--gray);border-radius:8px;padding:6px 8px;margin-top:5px;line-height:1.5;white-space:normal}
+.r.open .ex{display:block}.r.open .l2{white-space:normal}
+.stale{color:var(--muted);font-size:10px;margin-left:4px}
+.links{display:flex;gap:6px;margin-top:8px}
+.links a,.links button{flex:1;text-align:center;font-size:12px;padding:8px 0;border-radius:10px;background:var(--card);border:1px solid var(--line);color:var(--accent);text-decoration:none;font-family:inherit}
+.msg{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:8px;font-size:14px;line-height:1.6}
+.msg input{width:100%;font-size:14px;padding:8px;margin:8px 0;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
+.foot{font-size:10px;color:var(--muted);text-align:center;margin-top:8px}
+svg{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <span class="score" id="score">—</span>
+    <div style="flex:1;min-width:0">
+      <div id="label" style="font-size:13px">載入中…</div>
+      <div class="meter"><i id="mark" style="left:50%"></i></div>
+      <div class="fomc" id="fomc"></div>
+    </div>
+    <div class="upd" id="upd"></div>
+  </div>
+  <div class="list" id="list"></div>
+  <div id="msg"></div>
+  <div class="links">
+    <a id="lk-fw" href="https://www.cmegroup.com/markets/interest-rates/cme-fedwatch-tool.html" target="_blank" rel="noopener">FedWatch ↗</a>
+    <a id="lk-mm" href="https://www.macromicro.me/" target="_blank" rel="noopener">財經M平方 ↗</a>
+    <button id="lk-all" type="button">全部展開</button>
+  </div>
+  <div class="foot">點一行看計分規則・資料：FRED、Forex Factory</div>
+</div>
+<script>
+// 部署 Apps Script 後，把網址貼在這裡（或在網址後加 ?api=…）
+var API_URL = '';
+
+(function () {
+  var q = new URLSearchParams(location.search);
+  var api = q.get('api') || API_URL || localStorage.getItem('fedApi') || '';
+  var TW = 'Asia/Taipei';
+  var $ = function (id) { return document.getElementById(id); };
+
+  function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function twParts(iso) {
+    var p = new Intl.DateTimeFormat('en-CA', { timeZone: TW, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date(iso));
+    var g = function (t) { return p.find(function (x) { return x.type === t; }).value; };
+    return { y: g('year'), m: +g('month'), d: +g('day'), hm: g('hour').replace('24', '00') + ':' + g('minute'), ymd: g('year') + '-' + g('month') + '-' + g('day') };
+  }
+  function when(iso) {
+    var t = twParts(iso), today = twParts(new Date().toISOString()), tm = twParts(new Date(Date.now() + 864e5).toISOString());
+    if (t.ymd === today.ymd) return { txt: (+t.hm.slice(0, 2) >= 18 ? '今晚 ' : '今天 ') + t.hm, soon: true };
+    if (t.ymd === tm.ymd) return { txt: '明天 ' + t.hm, soon: true };
+    return { txt: t.m + '/' + t.d + ' ' + t.hm, soon: false };
+  }
+  function shortDate(iso) { var t = twParts(iso); return t.m + '/' + t.d; }
+
+  function spark(sp) {
+    var W = 58, H = 18, NS = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(NS, 'svg'); svg.setAttribute('width', W); svg.setAttribute('height', H); svg.setAttribute('aria-hidden', 'true');
+    var pts = (sp && sp.pts) || []; if (!pts.length) return svg;
+    var vs = pts.map(function (p) { return p[1]; }), lo = Math.min.apply(null, vs), hi = Math.max.apply(null, vs);
+    if (sp.ref != null) { lo = Math.min(lo, sp.ref); hi = Math.max(hi, sp.ref); }
+    if (sp.type === 'bar') { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
+    if (hi === lo) { hi += 1; lo -= 1; }
+    var y = function (v) { return H - 1.5 - (v - lo) / (hi - lo) * (H - 3); };
+    var color = getComputedStyle(document.documentElement).getPropertyValue('--blue').trim();
+    if (sp.ref != null) { var l = document.createElementNS(NS, 'line'); l.setAttribute('x1', 0); l.setAttribute('x2', W); l.setAttribute('y1', y(sp.ref)); l.setAttribute('y2', y(sp.ref)); l.setAttribute('stroke', '#888780'); l.setAttribute('stroke-dasharray', '2,2'); svg.appendChild(l); }
+    if (sp.type === 'bar') {
+      var bw = W / pts.length;
+      pts.forEach(function (p, i) { var r = document.createElementNS(NS, 'rect'); var y0 = y(0), y1 = y(p[1]); r.setAttribute('x', i * bw + bw * 0.2); r.setAttribute('width', bw * 0.6); r.setAttribute('y', Math.min(y0, y1)); r.setAttribute('height', Math.max(1, Math.abs(y1 - y0))); r.setAttribute('fill', color); r.setAttribute('opacity', i === pts.length - 1 ? 1 : .55); svg.appendChild(r); });
+    } else {
+      var d = pts.map(function (p, i) { return (i ? 'L' : 'M') + (i * (W - 3) / (pts.length - 1)).toFixed(1) + ',' + y(p[1]).toFixed(1); }).join('');
+      var path = document.createElementNS(NS, 'path'); path.setAttribute('d', d); path.setAttribute('fill', 'none'); path.setAttribute('stroke', color); path.setAttribute('stroke-width', '1.5'); path.setAttribute('stroke-linejoin', 'round'); svg.appendChild(path);
+      var c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', W - 3); c.setAttribute('cy', y(pts[pts.length - 1][1])); c.setAttribute('r', 2); c.setAttribute('fill', color); svg.appendChild(c);
+    }
+    return svg;
+  }
+
+  function line2(x) {
+    var wrap = el('div', 'l2');
+    var r = x.release;
+    if (!r) { wrap.textContent = x.note || ''; return wrap; }
+    if (r.last) {
+      var lab = r.last.label ? r.last.label + ' ' : '';
+      wrap.appendChild(document.createTextNode('本次 ' + shortDate(r.last.at) + ' ' + lab + (r.last.actual ? '實際 ' + r.last.actual : '待更新') + (r.last.forecast ? ' vs 預期 ' + r.last.forecast : '') + ' '));
+      if (r.last.beat) {
+        var b = r.last.beat === 'same' ? el('span', '', '符合預期') : el('span', r.last.beat, r.last.dir === 'above' ? '高於預期' : '低於預期');
+        wrap.appendChild(b);
+      }
+    }
+    if (r.next) {
+      var w = when(r.next.at);
+      var s = el('span', w.soon ? 'soon' : '', '・下次 ' + w.txt + (r.next.forecast ? ' 預期 ' + (r.next.label ? r.next.label + ' ' : '') + r.next.forecast : ''));
+      wrap.appendChild(s);
+    }
+    return wrap;
+  }
+
+  function render(d) {
+    var max = d.max || 1, sc = d.score || 0;
+    $('score').textContent = (sc > 0 ? '+' : '') + sc;
+    var lb = sc >= d.hikeAt ? ['偏升息', 'var(--red)'] : sc <= d.cutAt ? ['偏降息', 'var(--green)'] : ['中性・觀望', 'var(--sub)'];
+    $('label').innerHTML = '';
+    var s1 = el('span', '', lb[0]); s1.style.color = lb[1]; $('label').appendChild(s1);
+    var s2 = el('span', '', '　滿分 ±' + max); s2.style.cssText = 'color:var(--muted);font-size:11px'; $('label').appendChild(s2);
+    $('mark').style.left = 'calc(' + ((sc + max) / (2 * max) * 100) + '% - 1.5px)';
+    var u = twParts(d.updated); $('upd').innerHTML = ''; $('upd').appendChild(document.createTextNode(u.m + '/' + u.d + ' ' + u.hm)); $('upd').appendChild(el('br')); $('upd').appendChild(document.createTextNode('自動更新'));
+    $('fomc').textContent = d.nextFomc ? '下次 FOMC 決策：' + when(d.nextFomc).txt : '';
+    if (d.links) { if (d.links.fedwatch) $('lk-fw').href = d.links.fedwatch; if (d.links.mm) $('lk-mm').href = d.links.mm; }
+    var list = $('list'); list.innerHTML = '';
+    (d.indicators || []).forEach(function (x) {
+      var row = el('div', 'r'); row.id = 'ind-' + x.key;
+      var l1 = el('div', 'l1');
+      var nm = el('span', 'nm', x.name); nm.appendChild(el('span', 'ab', x.abbr)); if (x.stale) nm.appendChild(el('span', 'stale', '舊資料'));
+      l1.appendChild(nm);
+      var v = el('span', 'v', x.display); v.title = x.period; l1.appendChild(v);
+      l1.appendChild(spark(x.spark));
+      var pts = x.signal * x.weight;
+      l1.appendChild(el('span', 's ' + (x.signal > 0 ? 'up' : x.signal < 0 ? 'dn' : 'nu'), (x.signal > 0 ? '升' : x.signal < 0 ? '降' : '中') + (pts > 0 ? '+' : pts < 0 ? '' : ' ') + pts));
+      row.appendChild(l1);
+      row.appendChild(line2(x));
+      var ex = el('div', 'ex', x.period + '・權重 ' + x.weight + '　' + x.rule);
+      row.appendChild(ex);
+      row.addEventListener('click', function () { row.classList.toggle('open'); });
+      list.appendChild(row);
+    });
+    if (d.errors && d.errors.length) showMsg('部分資料這次沒抓到，先顯示上一次的數字：' + d.errors.join('；'));
+  }
+
+  function showMsg(t, withInput) {
+    var m = $('msg'); m.innerHTML = ''; var box = el('div', 'msg', t);
+    if (withInput) {
+      var inp = el('input'); inp.placeholder = 'https://script.google.com/macros/s/…/exec'; box.appendChild(inp);
+      var b = el('button', '', '儲存'); b.style.cssText = 'padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--accent);font-size:14px';
+      b.addEventListener('click', function () { if (/^https:\/\/script\.google(usercontent)?\.com\//.test(inp.value.trim())) { localStorage.setItem('fedApi', inp.value.trim()); location.reload(); } else { inp.style.borderColor = 'var(--red)'; } });
+      box.appendChild(b);
+    }
+    m.appendChild(box);
+  }
+
+  $('lk-all').addEventListener('click', function () {
+    var rows = document.querySelectorAll('.r'); var open = !document.querySelector('.r.open');
+    rows.forEach(function (r) { r.classList.toggle('open', open); }); this.textContent = open ? '全部收合' : '全部展開';
+  });
+
+  if (!api) { $('label').textContent = '尚未設定資料網址'; showMsg('請貼上 Apps Script 部署後的網址：', true); return; }
+  var cacheKey = 'fedCache';
+  try { var c = JSON.parse(localStorage.getItem(cacheKey) || 'null'); if (c) render(c); } catch (e) {}
+  fetch(api, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+    if (!d || !d.indicators) throw new Error('資料格式不對');
+    localStorage.setItem(cacheKey, JSON.stringify(d)); render(d);
+  }).catch(function (e) {
+    if (!localStorage.getItem(cacheKey)) { $('label').textContent = '讀取失敗'; }
+    showMsg('暫時連不到資料（' + e.message + '），顯示的是上次的數字。');
+  });
+})();
+</script>
+</body>
+</html>
