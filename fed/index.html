@@ -39,6 +39,20 @@ body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,Bli
 .msg{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:8px;font-size:14px;line-height:1.6}
 .msg input{width:100%;font-size:14px;padding:8px;margin:8px 0;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
 .foot{font-size:10px;color:var(--muted);text-align:center;margin-top:8px}
+.edu{display:none;margin-top:5px}
+.r.open .edu{display:block}
+.edu b{display:block;font-size:11px;font-weight:600;color:var(--fg);margin-top:6px}
+.edu p{margin:1px 0 0;font-size:12px;color:var(--sub);line-height:1.55;white-space:normal}
+#map{display:none;background:var(--card);border:1px solid var(--line);border-radius:14px;margin-top:8px;padding:10px}
+body.showmap #map{display:block}
+body.showmap #list,body.showmap #msg{display:none}
+#map svg{width:100%;height:auto}
+#map .nd{cursor:pointer}
+#map .nd rect{stroke-width:1.5}
+#map .nd.on rect{stroke-width:3}
+#map text{font-size:13px;fill:#2c2c2a;pointer-events:none}
+#mapinfo{font-size:13px;color:var(--sub);line-height:1.6;background:var(--gray);border-radius:10px;padding:8px 10px;margin-top:8px;min-height:64px}
+#mapinfo b{color:var(--fg)}
 svg{display:block}
 </style>
 </head>
@@ -54,13 +68,37 @@ svg{display:block}
     <div class="upd" id="upd"></div>
   </div>
   <div class="list" id="list"></div>
+  <div id="map">
+    <div style="font-size:14px;margin-bottom:6px">指標連動圖 <span style="font-size:11px;color:var(--muted)">點方塊看說明</span></div>
+    <svg viewBox="0 0 340 330" role="img" aria-label="指標連動流程圖：油價推高通膨；就業強推高薪資，薪資再推高通膨；通膨和就業決定聯準會升息；升息讓股市房市降溫、消費招聘放慢，1 到 2 年後回頭壓低就業和通膨">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="#888780"/></marker></defs>
+      <g stroke="#888780" stroke-width="1.5" fill="none">
+        <line x1="75" y1="48" x2="75" y2="138" marker-end="url(#ar)"/>
+        <line x1="265" y1="48" x2="265" y2="74" marker-end="url(#ar)"/>
+        <line x1="265" y1="112" x2="265" y2="138" marker-end="url(#ar)"/>
+        <line x1="170" y1="176" x2="170" y2="204" marker-end="url(#ar)"/>
+        <line x1="135" y1="242" x2="90" y2="268" marker-end="url(#ar)"/>
+        <line x1="205" y1="242" x2="250" y2="268" marker-end="url(#ar)"/>
+        <path d="M330,290 Q350,160 332,30" stroke-dasharray="4,4" marker-end="url(#ar)"/>
+      </g>
+      <g class="nd" data-k="oil"><rect x="10" y="10" width="130" height="38" rx="8" fill="#FAEEDA" stroke="#BA7517"/><text x="75" y="34" text-anchor="middle">油價</text></g>
+      <g class="nd" data-k="jobs"><rect x="200" y="10" width="130" height="38" rx="8" fill="#E1F5EE" stroke="#0F6E56"/><text x="265" y="34" text-anchor="middle">就業強</text></g>
+      <g class="nd" data-k="wage"><rect x="200" y="76" width="130" height="36" rx="8" fill="#E1F5EE" stroke="#0F6E56"/><text x="265" y="99" text-anchor="middle">薪資漲</text></g>
+      <g class="nd" data-k="infl"><rect x="10" y="140" width="320" height="36" rx="8" fill="#FAECE7" stroke="#993C1D"/><text x="170" y="163" text-anchor="middle">通膨（核心 PCE、核心 CPI）</text></g>
+      <g class="nd" data-k="fed"><rect x="80" y="206" width="180" height="36" rx="8" fill="#EEEDFE" stroke="#534AB7"/><text x="170" y="229" text-anchor="middle">聯準會升息</text></g>
+      <g class="nd" data-k="mkt"><rect x="10" y="270" width="150" height="38" rx="8" fill="#F1EFE8" stroke="#5F5E5A"/><text x="85" y="294" text-anchor="middle">股市、房市降溫</text></g>
+      <g class="nd" data-k="slow"><rect x="180" y="270" width="150" height="38" rx="8" fill="#F1EFE8" stroke="#5F5E5A"/><text x="255" y="294" text-anchor="middle">消費、招聘放慢</text></g>
+    </svg>
+    <div id="mapinfo">從上往下看：油價和就業推高通膨 → 聯準會升息 → 經濟降溫 → 虛線表示大約 1～2 年後，回頭壓低就業和通膨，形成一個循環。</div>
+  </div>
   <div id="msg"></div>
   <div class="links">
     <a id="lk-fw" href="https://www.cmegroup.com/markets/interest-rates/cme-fedwatch-tool.html" target="_blank" rel="noopener">FedWatch ↗</a>
     <a id="lk-mm" href="https://www.macromicro.me/" target="_blank" rel="noopener">財經M平方 ↗</a>
     <button id="lk-all" type="button">全部展開</button>
+    <button id="lk-map" type="button">連動圖</button>
   </div>
-  <div class="foot">點一行看計分規則・資料：FRED、Forex Factory</div>
+  <div class="foot">點一行看規則和教學・資料：FRED、Forex Factory</div>
 </div>
 <script>
 // 部署 Apps Script 後，把網址貼在這裡（或在網址後加 ?api=…）
@@ -85,6 +123,58 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyFrwrgPj64DXtLp8IIaajtoC
     return { txt: t.m + '/' + t.d + ' ' + t.hm, soon: false };
   }
   function shortDate(iso) { var t = twParts(iso); return t.m + '/' + t.d; }
+
+
+  var EDU = {
+    core_pce: ['美國商務部經濟分析局（BEA）每月底公布上個月的數字。價格資料大多取自 CPI，再加上企業端的資料，算出美國人實際消費的平均漲幅。「核心」是扣掉波動很大的食物和能源。',
+      '房租、醫療、保險等服務價格占很大比重；薪資上漲會推高服務價格；關稅、供應鏈問題會影響商品價格；油價會透過運費慢慢滲進來。',
+      '聯準會的 2% 目標就是看 PCE。核心 PCE 降不下來，聯準會就很難降息。它比 CPI 晚公布約兩週，所以市場常先用 CPI 來推算。'],
+    core_cpi: ['美國勞工統計局（BLS）每月中公布。調查員在全美各城市記錄數萬種商品和服務的價格，算出一般家庭買東西的漲幅。',
+      '住房（房租）大約占核心 CPI 的四成，是最大的影響因素；二手車、機票、汽車保險也常造成大幅波動。',
+      'CPI 比 PCE 早公布，是預測 PCE 的主要依據。兩者差在權重：CPI 的住房比重大，PCE 的醫療比重大，所以 CPI 通常比 PCE 高一些。'],
+    unrate: ['美國勞工統計局每月訪問約 6 萬戶家庭，算出「想工作、有在找、但沒工作」的人占勞動力的比例。通常在每月第一個週五公布。',
+      '景氣好壞、企業招不招人。放棄找工作的人不算失業，所以失業率有時會「假性下降」。',
+      '失業率低 → 企業搶人 → 時薪上漲 → 服務業漲價 → 核心通膨上升。失業率開始明顯上升時，聯準會就會轉向擔心經濟、傾向降息。'],
+    nfp: ['和失業率同一天由勞工統計局公布，但來自另一份調查：訪問約 12 萬家企業和政府機關，統計薪資名冊上增加了多少工作。不包含農業和自營業者。',
+      '企業的招聘意願和景氣。單月數字常在之後兩個月被大幅修正，所以看 3 個月平均比較可靠。',
+      '和失業率來自不同的調查，所以兩者方向偶爾會相反。新增就業多 → 就業市場緊 → 薪資上漲壓力大。'],
+    ahe: ['和非農就業同一份企業調查，算出員工每小時的平均薪水，再和一年前比較。',
+      '就業市場的鬆緊：缺工時企業要加薪搶人。另外，低薪產業的人數增減也會把平均數拉高或拉低。',
+      '薪資是服務業最大的成本，薪資漲太快，服務價格就跟著漲，核心通膨就難降下來。粗略的經驗法則是：時薪年增約 3%～3.5%，大致和 2% 的通膨目標相容，因為生產力提升可以吸收一部分。'],
+    wti: ['美國西德州原油的價格，以紐約商品交易所的期貨和奧克拉荷馬州庫欣的現貨價格為準，每個交易日都在變動。',
+      '產油國（OPEC）的增減產、戰爭和運輸路線（例如今年的伊朗戰爭、荷莫茲海峽）、全球景氣、美元強弱。',
+      '油價 → 汽油、電費 → 整體通膨立刻反應；→ 運費、原物料 → 幾個月後慢慢滲進核心通膨。聯準會通常不會只因為油價漲就升息，但會擔心它推高民眾的通膨預期。'],
+    spx: ['美國 500 家大型上市公司的股價，依照公司市值大小加權算出的指數，每個交易日更新。',
+      '企業獲利、利率（利率越高，未來的獲利折算回現在就越不值錢，股價越容易被壓低）、市場情緒，以及 AI 這類熱門產業。',
+      '股市大跌 → 民眾覺得自己變窮而少花錢（財富效果），企業也比較難募資 → 效果有點像升息，聯準會可能因此放慢升息腳步。'],
+    taylor: ['史丹佛大學經濟學家泰勒在 1993 年提出的公式。這裡用：建議利率 = 中性利率 0.5% + 核心 PCE + 0.5 ×（核心 PCE − 2%）+（自然失業率 − 失業率）。',
+      '只用到核心 PCE 和失業率兩個數字；但中性利率、自然失業率都是估計值，假設不同，算出來會差很多。',
+      '白話說：通膨每高於目標 1%，利率要多加 1.5%；失業率每低於正常水準 1%，利率要多加 1%。建議利率高於實際利率，代表聯準會「落後」，有升息壓力。']
+  };
+  var MAP = {
+    oil: '<b>油價</b>：戰爭、產油國政策會推動油價。油價先推高整體通膨（汽油、電費），再透過運費、原物料，幾個月後慢慢滲進核心通膨。',
+    jobs: '<b>就業強</b>：失業率低、非農新增多，代表企業很缺人，要搶人就得加薪。',
+    wage: '<b>薪資漲</b>：薪資是服務業最大的成本，薪資漲得快，餐廳、理髮、醫療等服務就跟著漲價。',
+    infl: '<b>通膨</b>：聯準會主要看核心 PCE，目標 2%。通膨高於目標越多、越久，升息壓力越大。',
+    fed: '<b>聯準會升息</b>：通膨高、就業又強時升息；反過來，就業明顯轉弱、通膨回落時就會降息。',
+    mkt: '<b>股市、房市降溫</b>：借錢變貴，股票的估值被壓低、房貸變貴。股市大跌本身也會讓人少花錢，效果像是「幫聯準會升息」。',
+    slow: '<b>消費、招聘放慢</b>：民眾少花錢、企業少招人，大約 1～2 年後，失業率上升、通膨回落，聯準會就可能停止升息甚至降息，循環重新開始。'
+  };
+  function eduBlock(key) {
+    var e = EDU[key]; if (!e) return null;
+    var box = el('div', 'edu');
+    [['怎麼來的', e[0]], ['受什麼影響', e[1]], ['會牽動什麼', e[2]]].forEach(function (x) { box.appendChild(el('b', '', x[0])); box.appendChild(el('p', '', x[1])); });
+    return box;
+  }
+  document.querySelectorAll('#map .nd').forEach(function (g) {
+    g.addEventListener('click', function () {
+      document.querySelectorAll('#map .nd').forEach(function (o) { o.classList.remove('on'); });
+      g.classList.add('on'); $('mapinfo').innerHTML = MAP[g.getAttribute('data-k')];
+    });
+  });
+  $('lk-map').addEventListener('click', function () {
+    var on = document.body.classList.toggle('showmap'); this.textContent = on ? '回儀表板' : '連動圖'; window.scrollTo(0, 0);
+  });
 
   function spark(sp) {
     var W = 58, H = 18, NS = 'http://www.w3.org/2000/svg';
@@ -153,6 +243,7 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyFrwrgPj64DXtLp8IIaajtoC
       row.appendChild(line2(x));
       var ex = el('div', 'ex', x.period + '・權重 ' + x.weight + '　' + x.rule);
       row.appendChild(ex);
+      var ed = eduBlock(x.key); if (ed) row.appendChild(ed);
       row.addEventListener('click', function () { row.classList.toggle('open'); });
       list.appendChild(row);
     });
