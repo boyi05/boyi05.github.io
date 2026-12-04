@@ -39,9 +39,9 @@ var RELEASE_TYPE = { core_pce: 'PCE', core_cpi: 'CPI', unrate: '就業', nfp: '�
 
 var DEFAULT_RULES = [
   ['key', '指標', '縮寫', '權重', '偏升息門檻', '偏降息門檻', '說明（改門檻後說明會自動更新在網頁上）'],
-  ['core_pce', '核心 PCE', 'Core PCE', 2, 2.5, 2.5, '年增率高於門檻且比 3 個月前高 → 偏升息；低於門檻且比 3 個月前低 → 偏降息'],
+  ['core_pce', '核心 PCE', 'Core PCE', 2, 2.5, 2.5, '年增率高於升息門檻、且 3 個月內沒有明顯下降（降幅小於 0.3）→ 偏升息；低於降息門檻且比 3 個月前低 → 偏降息'],
   ['core_cpi', '核心 CPI', 'Core CPI', 1, 0.25, 0.17, '月增率 3 個月平均高於升息門檻 → 偏升息；低於降息門檻 → 偏降息'],
-  ['unrate', '失業率', 'UR', 2, 0, 0.3, '比 3 個月前低 → 偏升息；比 3 個月前高出降息門檻以上 → 偏降息'],
+  ['unrate', '失業率', 'UR', 2, 0, 0.3, '低於自然失業率（CBO 估計）且沒有比 3 個月前高 → 偏升息（就業夠好，有升息空間）；比 3 個月前高出降息門檻以上 → 偏降息（就業轉弱）'],
   ['nfp', '非農', 'NFP', 1, 150, 50, '新增就業 3 個月平均（千人）高於升息門檻 → 偏升息；低於降息門檻 → 偏降息'],
   ['ahe', '時薪年增', 'AHE', 1, 3.5, 3.0, '年增率高於升息門檻 → 偏升息；低於降息門檻 → 偏降息'],
   ['wti', '油價', 'WTI', 1, 10, -10, '比 3 個月前漲超過升息門檻 % → 偏升息；跌超過降息門檻 % → 偏降息'],
@@ -85,6 +85,7 @@ var DEFAULT_SCHEDULE = [
 function setup() {
   var ss = getSS_();
   ensureSheet_(ss, '規則', DEFAULT_RULES);
+  syncRuleNotes_(ss);
   ensureSheet_(ss, '設定', DEFAULT_SETTINGS);
   ensureSheet_(ss, '日程', DEFAULT_SCHEDULE);
   ensureSheet_(ss, '預期值', [['key', '公布時間(UTC)', '預期', '前值', '抓取時間']]);
@@ -166,6 +167,14 @@ function ensureSheet_(ss, name, rows) {
   sh.getRange(1, 1, padded.length, w).setNumberFormat('@').setValues(padded);
   sh.setFrozenRows(1);
   return sh;
+}
+
+/** 程式更新規則邏輯後，把「規則」分頁的說明欄同步成新版（不動你改過的門檻和權重） */
+function syncRuleNotes_(ss) {
+  var sh = ss.getSheetByName('規則'), rows = sh.getDataRange().getValues();
+  DEFAULT_RULES.slice(1).forEach(function (d) {
+    for (var i = 1; i < rows.length; i++) if (rows[i][0] === d[0]) sh.getRange(i + 1, 7).setValue(d[6]);
+  });
 }
 
 function readSettings_(ss) {
@@ -376,9 +385,9 @@ function buildDashboard(data, rules, settings, schedule, forecasts, now, old) {
   // 1. 核心 PCE
   safe('core_pce', function () {
     var c = R('core_pce'), L = corePceY[corePceY.length - 1], p3 = atOrBefore_(corePceY, addMonths_(L.m, -3));
-    var s = sig_(L.v > c.hike && L.v > p3, L.v < c.cut && L.v < p3);
+    var s = sig_(L.v > c.hike && L.v - p3 > -0.3, L.v < c.cut && L.v < p3);
     return { name: c.name, abbr: c.abbr, display: pct_(L.v, 1), period: mLabel_(L.m), weight: c.weight, signal: s,
-      rule: '年增率 ' + pct_(L.v, 1) + '（3 個月前 ' + pct_(p3, 1) + '）。規則：高於 ' + c.hike + '% 且上升 → 偏升息；低於 ' + c.cut + '% 且下降 → 偏降息',
+      rule: '年增率 ' + pct_(L.v, 1) + '（3 個月前 ' + pct_(p3, 1) + '，目標 2%）。規則：高於 ' + c.hike + '% 且 3 個月內沒有明顯下降 → 偏升息；低於 ' + c.cut + '% 且下降 → 偏降息',
       spark: { type: 'line', ref: 2, pts: lastN_(corePceY, 13).map(function (x) { return [x.m, r_(x.v, 2)]; }) }, release: releaseInfo('core_pce') };
   });
   // 2. 核心 CPI
@@ -393,9 +402,11 @@ function buildDashboard(data, rules, settings, schedule, forecasts, now, old) {
   // 3. 失業率
   safe('unrate', function () {
     var c = R('unrate'), L = ur[ur.length - 1], p3 = atOrBefore_(ur, addMonths_(L.m, -3)), d = r_(L.v - p3, 2);
-    var s = sig_(d < -c.hike || (c.hike === 0 && d < 0), d >= c.cut);
+    var nr = (data.NROU || []).map(function (x) { return { m: ym_(x.d), v: x.v }; });
+    var nat = atOrBefore_(nr, L.m);
+    var s = sig_(nat !== null && L.v < nat - c.hike && d <= 0, d >= c.cut);
     return { name: c.name, abbr: c.abbr, display: pct_(L.v, 1), period: mLabel_(L.m), weight: c.weight, signal: s,
-      rule: '失業率 ' + pct_(L.v, 1) + '（3 個月前 ' + pct_(p3, 1) + '）。規則：比 3 個月前低 → 偏升息；高出 ' + c.cut + ' 以上 → 偏降息',
+      rule: '失業率 ' + pct_(L.v, 1) + '（3 個月前 ' + pct_(p3, 1) + '，自然失業率約 ' + pct_(nat, 1) + '）。規則：低於自然失業率且沒有上升 → 偏升息（就業夠好，有升息空間）；比 3 個月前高出 ' + c.cut + ' 以上 → 偏降息（就業轉弱）',
       spark: { type: 'line', ref: null, pts: lastN_(ur, 13).map(function (x) { return [x.m, x.v]; }) }, release: releaseInfo('unrate') };
   });
   // 4. 非農
