@@ -13,7 +13,9 @@
 @media (prefers-color-scheme:dark){:root{--bg:#141413;--card:#1f1f1e;--fg:#f0efec;--muted:#8a8780;--sub:#b4b2a9;--line:rgba(255,255,255,.08);--blue:#5b9be6;--red:#f09595;--redbg:#3a1b1b;--green:#97c459;--greenbg:#1e2a14;--gray:#2c2c2a;--accent:#85b7eb;--accentbg:#10263d}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;-webkit-text-size-adjust:100%}
-.wrap{max-width:440px;margin:0 auto;padding:calc(env(safe-area-inset-top, 0px) + 22px) 10px max(12px,env(safe-area-inset-bottom))}
+.wrap{max-width:440px;margin:0 auto;padding:calc(env(safe-area-inset-top, 0px) + 8px) 10px max(12px,env(safe-area-inset-bottom))}
+/* iOS 26 會在主畫面 App 頂端自動加霧化效果；頂端放一條固定、滿版、不透明的色條，系統就不會霧化 */
+#topedge{position:fixed;top:0;left:0;right:0;height:max(12px,env(safe-area-inset-top, 0px));background:var(--bg);z-index:10}
 .top{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px}
 .score{font-family:"Songti TC",Georgia,serif;font-size:32px;line-height:1;font-variant-numeric:tabular-nums;min-width:44px}
 .meter{position:relative;height:5px;border-radius:3px;background:var(--line);margin-top:6px}
@@ -57,6 +59,7 @@ svg{display:block}
 </style>
 </head>
 <body>
+<div id="topedge"></div>
 <div class="wrap">
   <div class="top">
     <span class="score" id="score">—</span>
