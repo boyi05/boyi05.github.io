@@ -402,7 +402,10 @@ function lcKey(fn,arg){return 'lc_'+(S&&S.me||'')+'_'+fn+'_'+JSON.stringify(arg=
 function lcGet(fn,arg){try{const v=localStorage.getItem(lcKey(fn,arg));return v?JSON.parse(v):null}catch(e){return null}}
 function lcSet(fn,arg,v){if(LC[fn])try{localStorage.setItem(lcKey(fn,arg),JSON.stringify(v))}catch(e){}}
 function call(fn,arg){if(!/^(get|boot|ping|preview|studioList)/.test(fn))MUT++;return callRaw(fn,arg).then(v=>{lcSet(fn,arg,v);return v})}
-function callRaw(fn,arg){return new Promise((ok,no)=>{const r=google.script.run.withSuccessHandler(ok).withFailureHandler(no);arg===undefined?r[fn](BOOT.token):r[fn](BOOT.token,arg)})}
+function callRaw0(fn,arg){return new Promise((ok,no)=>{const r=google.script.run.withSuccessHandler(ok).withFailureHandler(no);arg===undefined?r[fn](BOOT.token):r[fn](BOOT.token,arg)})}
+/* 2026/12/5：伺服器忙（等不到鎖）時，等 4 秒自動再試一次；這種錯誤代表動作根本還沒開始做，重試不會重複 */
+const BUSY_RE=/系統忙碌中|鎖定逾時|Lock timeout|other process/i;
+function callRaw(fn,arg){return callRaw0(fn,arg).catch(e=>{if(!BUSY_RE.test(errMsg(e)))throw e;return new Promise(r=>setTimeout(r,4000)).then(()=>callRaw0(fn,arg)).catch(e2=>{throw BUSY_RE.test(errMsg(e2))?new Error('系統忙碌中，請過一下再試'):e2})})}
 let tT;function toast(m,err){const t=$('#toast');t.innerHTML=(err?'⚠️ ':'')+esc(m);t.className='';void t.offsetWidth;t.className='show'+(err?' err':'');clearTimeout(tT);tT=setTimeout(()=>t.className='',err?3500:2400)}
 async function run(btn,fn,arg){if(btn)btn.disabled=true;try{const m=await call(fn,arg);if(typeof m==='string')toast(m);else if(m&&m.msg)toast(m.msg);return m}catch(e){toast(errMsg(e),1);return null}finally{if(btn)btn.disabled=false}}
 function ask(html,yes,noLabel,onOpen){return new Promise(ok=>{$('#mBody').innerHTML=html;if(onOpen)onOpen();$('#mYes').textContent=yes||'確定';$('#mNo').textContent=noLabel||'取消';
