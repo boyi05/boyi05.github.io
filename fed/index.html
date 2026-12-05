@@ -13,7 +13,7 @@
 @media (prefers-color-scheme:dark){:root{--bg:#141413;--card:#1f1f1e;--fg:#f0efec;--muted:#8a8780;--sub:#b4b2a9;--line:rgba(255,255,255,.08);--blue:#5b9be6;--red:#f09595;--redbg:#3a1b1b;--green:#97c459;--greenbg:#1e2a14;--gray:#2c2c2a;--accent:#85b7eb;--accentbg:#10263d}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;-webkit-text-size-adjust:100%}
-.wrap{max-width:440px;margin:0 auto;padding:max(10px,env(safe-area-inset-top)) 10px max(12px,env(safe-area-inset-bottom))}
+.wrap{max-width:440px;margin:0 auto;padding:calc(env(safe-area-inset-top, 0px) + 22px) 10px max(12px,env(safe-area-inset-bottom))}
 .top{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px}
 .score{font-family:"Songti TC",Georgia,serif;font-size:32px;line-height:1;font-variant-numeric:tabular-nums;min-width:44px}
 .meter{position:relative;height:5px;border-radius:3px;background:var(--line);margin-top:6px}
@@ -99,6 +99,7 @@ svg{display:block}
     <button id="lk-map" type="button">連動圖</button>
   </div>
   <div class="foot">點一行看規則和教學・資料：FRED、Forex Factory</div>
+  <div class="foot" id="ffnote" style="display:none">市場預期暫時沒更新（Forex Factory 暫時擋住，每小時會自動重試，不影響分數）</div>
 </div>
 <script>
 // 部署 Apps Script 後，把網址貼在這裡（或在網址後加 ?api=…）
@@ -247,7 +248,9 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyFrwrgPj64DXtLp8IIaajtoC
       row.addEventListener('click', function () { row.classList.toggle('open'); });
       list.appendChild(row);
     });
-    if (d.errors && d.errors.length) showMsg('部分資料這次沒抓到，先顯示上一次的數字：' + d.errors.join('；'));
+    $('msg').innerHTML = '';
+    if (d.errors && d.errors.length) showMsg('部分數據這次沒抓到，先顯示上一次的數字：' + d.errors.join('；'));
+    $('ffnote').style.display = d.ffOk === false ? 'block' : 'none';
   }
 
   function showMsg(t, withInput) {

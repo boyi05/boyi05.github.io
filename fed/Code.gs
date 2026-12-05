@@ -3,7 +3,7 @@
  *
  * 第一次使用：在上方選單選「setup」→ 按「執行」→ 依畫面授權。
  * 之後每天台灣時間 07:00 與 23:00 自動更新，不需要再動。
- * 市場預期另外每小時試抓一次（Forex Factory 常因請求太多暫時擋住，多試幾次就會成功）。
+ * 另外每小時檢查一次：數據公布後 3 小時內會自動完整更新；其他時間只試抓市場預期。
  * 想改計分門檻、權重：直接改試算表的「規則」分頁。
  * 想加新的公布日期：改「日程」分頁（日期、時間都是美東時間）。
  */
@@ -110,13 +110,13 @@ function update() {
   var schedule = readSchedule_(ss);
   var now = new Date();
 
-  var data = {}, errors = [];
+  var data = {}, errors = [], ffError = null;
   Object.keys(SERIES).forEach(function (id) {
     try { data[id] = fetchFred_(id, settings['FRED API 金鑰']); }
     catch (e) { errors.push(id + '：' + e.message); }
   });
 
-  try { saveForecasts_(ss, fetchFF_()); } catch (e) { errors.push('Forex Factory：' + e.message); }
+  try { saveForecasts_(ss, fetchFF_()); } catch (e) { ffError = e.message; }
   var forecasts = readForecasts_(ss);
 
   var out = ss.getSheetByName('輸出');
@@ -125,13 +125,20 @@ function update() {
 
   var result = buildDashboard(data, rules, settings, schedule, forecasts, now, old);
   result.errors = errors;
+  result.ffOk = !ffError;
   out.getRange('A2').setValue(JSON.stringify(result));
-  out.getRange('A3').setValue('最後更新：' + Utilities.formatDate(now, TZ_TW, 'yyyy/MM/dd HH:mm') + (errors.length ? '　錯誤：' + errors.join('；') : ''));
+  out.getRange('A3').setValue('最後更新：' + Utilities.formatDate(now, TZ_TW, 'yyyy/MM/dd HH:mm') + (errors.length ? '　錯誤：' + errors.join('；') : '') + (ffError ? '　市場預期：' + ffError : ''));
 }
 
-/** 每小時只抓市場預期（很輕量）；抓到新的預期值才重新計算 */
+/** 每小時執行：數據剛公布（3 小時內）就做完整更新；其他時間只抓市場預期 */
 function updateForecasts() {
   var ss = getSS_();
+  var now = Date.now();
+  var justReleased = readSchedule_(ss).some(function (s) {
+    var t = new Date(s.at).getTime();
+    return now - t >= 0 && now - t <= 3 * 3600e3;
+  });
+  if (justReleased) { update(); return; }
   var events = fetchFF_();
   var before = JSON.stringify(readForecasts_(ss));
   saveForecasts_(ss, events);
