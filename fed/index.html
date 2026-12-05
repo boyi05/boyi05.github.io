@@ -161,10 +161,20 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyFrwrgPj64DXtLp8IIaajtoC
     mkt: '<b>股市、房市降溫</b>：借錢變貴，股票的估值被壓低、房貸變貴。股市大跌本身也會讓人少花錢，效果像是「幫聯準會升息」。',
     slow: '<b>消費、招聘放慢</b>：民眾少花錢、企業少招人，大約 1～2 年後，失業率上升、通膨回落，聯準會就可能停止升息甚至降息，循環重新開始。'
   };
+  var FULLNAME = {
+    core_pce: '核心個人消費支出物價指數。英文 Core Personal Consumption Expenditures Price Index，縮寫 Core PCE。',
+    core_cpi: '核心消費者物價指數。英文 Core Consumer Price Index，縮寫 Core CPI。',
+    unrate: '失業率。英文 Unemployment Rate，縮寫 UR。',
+    nfp: '非農業就業人數變化，簡稱「非農」。英文 Nonfarm Payrolls，縮寫 NFP。「非農」是指不算農業工作，因為農業受季節影響大、人數也難統計。',
+    ahe: '平均每小時薪資（年增率）。英文 Average Hourly Earnings，縮寫 AHE。',
+    wti: '西德州中級原油價格。英文 West Texas Intermediate，縮寫 WTI，是美國最主要的原油價格指標。',
+    spx: '標準普爾 500 指數，簡稱標普 500。英文 S&P 500，SPX 是它的指數代號；S&P 是編製這個指數的公司「標準普爾」。',
+    taylor: '泰勒法則。英文 Taylor Rule，以提出它的經濟學家約翰・泰勒（John Taylor）命名。'
+  };
   function eduBlock(key) {
     var e = EDU[key]; if (!e) return null;
     var box = el('div', 'edu');
-    [['怎麼來的', e[0]], ['受什麼影響', e[1]], ['會牽動什麼', e[2]]].forEach(function (x) { box.appendChild(el('b', '', x[0])); box.appendChild(el('p', '', x[1])); });
+    [['全名', FULLNAME[key] || ''], ['怎麼來的', e[0]], ['受什麼影響', e[1]], ['會牽動什麼', e[2]]].forEach(function (x) { box.appendChild(el('b', '', x[0])); box.appendChild(el('p', '', x[1])); });
     return box;
   }
   document.querySelectorAll('#map .nd').forEach(function (g) {
