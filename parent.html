@@ -148,6 +148,8 @@ function lcSet(fn,arg,v){if(LC[fn])try{localStorage.setItem(lcKey(fn,arg),JSON.s
 function call(fn,arg){if(!/^(get|boot|ping|preview|studioList)/.test(fn))MUT++;return callRaw(fn,arg).then(v=>{lcSet(fn,arg,v);return v})}
 function callRaw0(fn,arg){return new Promise((ok,no)=>{const r=google.script.run.withSuccessHandler(ok).withFailureHandler(no);arg===undefined?r[fn](BOOT.token):r[fn](BOOT.token,arg)})}
 /* 2026/12/5：伺服器忙（等不到鎖）時，等 4 秒自動再試一次；這種錯誤代表動作根本還沒開始做，重試不會重複 */
+/* 2026/12/6：任務提醒幾點開始跳：上學日下午 4 點，週六、日整天 */
+function rmdFrom(d){const w=(d||new Date()).getDay();return w===0||w===6?0:16}
 const BUSY_RE=/系統忙碌中|鎖定逾時|Lock timeout|other process/i;
 function callRaw(fn,arg){return callRaw0(fn,arg).catch(e=>{if(!BUSY_RE.test(errMsg(e)))throw e;return new Promise(r=>setTimeout(r,4000)).then(()=>callRaw0(fn,arg)).catch(e2=>{throw BUSY_RE.test(errMsg(e2))?new Error('系統忙碌中，請過一下再試'):e2})})}
 let tT;function toast(m,err){const t=$('#toast');t.innerHTML=(err?'⚠️ ':'')+esc(m);t.className='';void t.offsetWidth;t.className='show'+(err?' err':'');clearTimeout(tT);tT=setTimeout(()=>t.className='',err?3500:2400)}
@@ -1587,7 +1589,7 @@ function dlyCard(D){if(!D||!D.kids)return '';const K=S.kids.filter(k=>D.kids[k])
   return `<div class="card"><div class="row"><h3>⏰ 每天的事</h3><span class="mu">${md(D.today)}・${D.late?'晚上 9 點了，沒做的可以處罰':'晚上 9 點後可以處罰'}</span></div>${K.map(k=>{const x=D.kids[k],L=x.list,ok=L.filter(t=>t.status).length,left=L.filter(t=>!t.status&&!t.h);
     return `<div class="dly"><div class="dhd">${av(k,28)}<b>${esc(PF(k).nick||k)}</b>${L.length?`<span class="mu">${ok} / ${L.length}</span><span class="dbar"><i style="width:${Math.round(ok/L.length*100)}%"></i></span>${ok===L.length?'🎉':''}`:'<span class="mu">今天沒有要提醒的事</span>'}</div>
      ${L.length?`<div class="dtags">${L.map(t=>dlyTag(t,D.late)).join('')}</div>`:''}
-     ${D.late&&left.length?dlyMiss(k,D.today,left,'今天沒做',x.ack):ok<L.length?dlyAck(x.ack)||(h>=16?'<div class="dack">還沒打開 App 看到提醒</div>':''):''}
+     ${D.late&&left.length?dlyMiss(k,D.today,left,'今天沒做',x.ack):ok<L.length?dlyAck(x.ack)||(h>=rmdFrom()?'<div class="dack">還沒打開 App 看到提醒</div>':''):''}
      ${x.miss.length?dlyMiss(k,D.yday,x.miss,'昨天（'+md(D.yday)+'）沒做',x.yack):''}</div>`}).join('')}</div>`}
 function dlyPun(kid,y){const L=dlyLeft(kid,y);if(!L.length)return;awardBox('處罰',kid,{name:'沒做：'+L.map(t=>t.name.replace(/！?沒做會處罰！?/,'')).join('、')+'（'+(+y.slice(5,7))+'/'+(+y.slice(8))+'）',rmd:{ymd:y,ids:L.map(t=>t.id)}})}
 async function dlySkip(kid,y){const L=dlyLeft(kid,y);if(!L.length)return;if(!await ask(`<h3>這次算了？</h3>${esc(kid)}：${L.map(dlyNm).join('、')}<div class="mu">不處罰，這幾件就不會再列出來</div>`,'這次算了','取消'))return;
@@ -1774,7 +1776,7 @@ async function taskBox(i){const t=i===undefined?{name:'',exp:5,coins:30,diff:2,t
    <label>現金獎勵（元，選填；通過時直接存進存摺）</label><input id="tb_m" type="number" inputmode="numeric" value="${t.cash||''}" placeholder="0">
    <label>難度</label><div class="chips">${[1,2,3,4,5].map(d=>`<button type="button" class="chip ${t.diff===d?'on':''}" onclick="TB.diff=${d};this.parentNode.querySelectorAll('.chip').forEach(b=>b.classList.remove('on'));this.classList.add('on')">${D5[d-1]}<br>${d}</button>`).join('')}</div>
    <label>類型</label><div class="chips">${['個人','團隊'].map(x=>`<button type="button" class="chip ${t.type===x?'on':''}" onclick="TB.type='${x}';this.parentNode.querySelectorAll('.chip').forEach(b=>b.classList.remove('on'));this.classList.add('on')">${x}</button>`).join('')}</div>
-   <label>⏰ 提醒孩子（會出現在孩子首頁「今天要做的事」，下午 4 點後還沒做會跳提醒）</label><div class="chips rmd">${['不提醒','每天','上學日','週一','週二','週三','週四','週五','週六','週日'].map(x=>`<button type="button" class="chip ${rmdHas(t.remind,x)?'on':''}" onclick="rmdTap(this,'${x}')">${x==='上學日'?'上學日<br><small>週一～五</small>':x}</button>`).join('')}</div>
+   <label>⏰ 提醒孩子（會出現在孩子首頁「今天要做的事」，上學日下午 4 點後、週六日整天，還沒做會跳提醒）</label><div class="chips rmd">${['不提醒','每天','上學日','週一','週二','週三','週四','週五','週六','週日'].map(x=>`<button type="button" class="chip ${rmdHas(t.remind,x)?'on':''}" onclick="rmdTap(this,'${x}')">${x==='上學日'?'上學日<br><small>週一～五</small>':x}</button>`).join('')}</div>
    <label>狀態</label><div class="chips">${['上架','下架'].map(x=>`<button type="button" class="chip ${t.status===x?'on':''}" onclick="TB.status='${x}';this.parentNode.querySelectorAll('.chip').forEach(b=>b.classList.remove('on'));this.classList.add('on')">${x}</button>`).join('')}</div>${t.id?`<button type="button" class="btn red" onclick="$('#modal').classList.add('hidden');delTask('${t.id}')">🗑️ 刪除這個任務</button>`:''}`,'儲存'))return;
   TB.name=$('#tb_n').value;TB.exp=$('#tb_e').value;TB.coins=$('#tb_c').value;TB.cash=$('#tb_m').value;TB.remind=TB.remind||'';if(await run(null,'saveTask',TB)!==null)loadSet()}
 // 提醒：不提醒／每天／上學日 只能選一個；週一～週日可以複選

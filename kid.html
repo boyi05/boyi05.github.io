@@ -404,6 +404,8 @@ function lcSet(fn,arg,v){if(LC[fn])try{localStorage.setItem(lcKey(fn,arg),JSON.s
 function call(fn,arg){if(!/^(get|boot|ping|preview|studioList)/.test(fn))MUT++;return callRaw(fn,arg).then(v=>{lcSet(fn,arg,v);return v})}
 function callRaw0(fn,arg){return new Promise((ok,no)=>{const r=google.script.run.withSuccessHandler(ok).withFailureHandler(no);arg===undefined?r[fn](BOOT.token):r[fn](BOOT.token,arg)})}
 /* 2026/12/5：伺服器忙（等不到鎖）時，等 4 秒自動再試一次；這種錯誤代表動作根本還沒開始做，重試不會重複 */
+/* 2026/12/6：任務提醒幾點開始跳：上學日下午 4 點，週六、日整天 */
+function rmdFrom(d){const w=(d||new Date()).getDay();return w===0||w===6?0:16}
 const BUSY_RE=/系統忙碌中|鎖定逾時|Lock timeout|other process/i;
 function callRaw(fn,arg){return callRaw0(fn,arg).catch(e=>{if(!BUSY_RE.test(errMsg(e)))throw e;return new Promise(r=>setTimeout(r,4000)).then(()=>callRaw0(fn,arg)).catch(e2=>{throw BUSY_RE.test(errMsg(e2))?new Error('系統忙碌中，請過一下再試'):e2})})}
 let tT;function toast(m,err){const t=$('#toast');t.innerHTML=(err?'⚠️ ':'')+esc(m);t.className='';void t.offsetWidth;t.className='show'+(err?' err':'');clearTimeout(tT);tT=setTimeout(()=>t.className='',err?3500:2400)}
@@ -1964,7 +1966,7 @@ function stkH(x){const L=x.pos.hist;if(!L.length)return '<div class="bpad bmu" s
   <div class="bmu" style="margin-top:8px">交割後每一筆也會出現在台幣存摺裡。</div></div>`}
 
 /* ===== ☀️ 今天要做的事（爸媽在任務設定選「提醒」的任務）＋下午 4 點後的提醒 ===== */
-const RMD_GAP=30*60e3;   /* 下午 4 點後還沒做完：每次打開 App 都會再跳，但兩次之間至少隔 30 分鐘 */
+const RMD_GAP=30*60e3;   /* 下午 4 點後（週六、日整天，rmdFrom）還沒做完：每次打開 App 都會再跳，但兩次之間至少隔 30 分鐘 */
 const RMD_TXT=r=>r==='每天'?'每天':r==='上學日'?'上學日':r;
 function todayLeft(){return (G&&G.today||[]).filter(t=>!t.status)}
 function todayDot(){setDot('task',todayLeft().length)}
@@ -1972,11 +1974,11 @@ function todayCard(){const L=G.today||[];if(!L.length)return '';const ok=L.lengt
   return `<div class="card tdy${ok===L.length?' alldone':''}"><div class="row" style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">☀️ 今天要做的事 <span class="mu">${ok} / ${L.length}</span></h3><button class="mini" onclick="go('task')">去任務 ›</button></div>
   <div class="tbar"><i style="width:${Math.round(ok/L.length*100)}%"></i></div>
   ${L.map(t=>`<div class="trow${t.status?' done':''}"><b>${t.status?'✅':'⬜'}</b><div style="flex:1">${t.status?'<s>'+esc(t.name)+'</s>':'<b>'+esc(t.name.replace(/！?沒做會處罰！?/,''))+'</b>'}<div class="mu">${esc(RMD_TXT(t.remind))}${t.status?'・'+(t.status==='待審核'?'已送出，等爸媽確認':'完成'):t.must?'・<span style="color:#e8484f">沒做會處罰！</span>':''}</div></div>${t.status?'':`<button class="mini" onclick="doTask('${t.id}')">做好了</button>`}</div>`).join('')}
-  ${ok===L.length?'<div class="mu" style="margin-top:6px">🎉 今天的事都做完了，好棒！</div>':'<div class="mu" style="margin-top:6px">⏰ 下午 4 點以後還沒做完，打開 App 會提醒你</div>'}${G.rmd&&G.rmd.z&&ok<L.length?`<div class="rmdz">👀 今天按了 ${G.rmd.z} 次「等一下」，爸媽看得到喔</div>`:''}</div>`}
+  ${ok===L.length?'<div class="mu" style="margin-top:6px">🎉 今天的事都做完了，好棒！</div>':`<div class="mu" style="margin-top:6px">⏰ ${rmdFrom()?'下午 4 點以後還沒做完':'週末整天都一樣，還沒做完'}，打開 App 會提醒你</div>`}${G.rmd&&G.rmd.z&&ok<L.length?`<div class="rmdz">👀 今天按了 ${G.rmd.z} 次「等一下」，爸媽看得到喔</div>`:''}</div>`}
 // 打開 App 時的提醒：下午 4 點後還有沒做的事（一天一次）；週一跳週報、1 號跳月報
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 async function nudge(){if(!G||!G.me||!$('#modal').classList.contains('hidden'))return;const t=S.today,h=new Date().getHours(),who=me();
-  const L=todayLeft(),lt=+lsGet('rmdT:'+who)||0;if(L.length&&h>=16&&Date.now()-lt>RMD_GAP){lsSet('rmdT:'+who,String(Date.now()));
+  const L=todayLeft(),lt=+lsGet('rmdT:'+who)||0;if(L.length&&h>=rmdFrom()&&Date.now()-lt>RMD_GAP){lsSet('rmdT:'+who,String(Date.now()));
     const z=(G.rmd&&G.rmd.z)||0;
     const go2=await ask(`<div style="text-align:center"><div style="font-size:54px">⏰</div><h3>今天還有 ${L.length} 件事沒做喔！</h3><div class="rmdl">${L.map(x=>'⬜ '+esc(x.name.replace(/！?沒做會處罰！?/,''))+(x.must?' <b style="color:#e8484f">（沒做會處罰）</b>':'')).join('<br>')}</div><div class="mu">做完記得按「做好了」送給爸媽確認</div>${z?`<div class="rmdz">👀 今天已經按了 ${z} 次「等一下」，爸媽看得到喔</div>`:'<div class="mu" style="margin-top:4px">👀 按「等一下」爸媽會看到</div>'}</div>`,'去做任務','等一下');
     call('rmdAck',{act:go2?'go':'later',left:L.length}).then(r=>{if(r&&G)G.rmd=r;if(st.tab==='home')drawHome()}).catch(()=>{});
