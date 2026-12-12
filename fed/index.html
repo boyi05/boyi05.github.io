@@ -16,38 +16,44 @@ body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,Bli
 .wrap{max-width:440px;margin:0 auto;padding:calc(env(safe-area-inset-top, 0px) + 8px) 10px max(12px,env(safe-area-inset-bottom))}
 /* iOS 26 會在主畫面 App 頂端自動加霧化效果；頂端放一條固定、滿版、不透明的色條，系統就不會霧化 */
 #topedge{position:fixed;top:0;left:0;right:0;height:12px;background:var(--bg);z-index:10}
-.top{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px}
-.score{font-family:"Songti TC",Georgia,serif;font-size:32px;line-height:1;font-variant-numeric:tabular-nums;min-width:44px}
-.meter{position:relative;height:5px;border-radius:3px;background:var(--line);margin-top:6px}
-.meter i{position:absolute;top:-4px;width:3px;height:13px;border-radius:2px;background:var(--fg)}
-.upd{font-size:10px;color:var(--muted);text-align:right;line-height:1.35}
-.fomc{font-size:11px;color:var(--sub);margin-top:3px}
-.list{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-top:8px;overflow:hidden}
-.r{padding:6px 10px;border-bottom:1px solid var(--line);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.fomc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.fomc .h{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--sub)}
+.fomc .h b{font-size:22px;font-weight:500;color:var(--fg)}
+.fomc .dt{font-size:22px;margin-top:2px}
+.fomc .sub{font-size:13px;color:var(--sub);margin-top:3px}
+.fomc .upd{font-size:11px;color:var(--muted);margin-top:4px;text-align:right}
+.sec{font-size:13px;color:var(--sub);margin:14px 4px 6px}
+.list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.r{padding:9px 12px;border-bottom:1px solid var(--line);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .r:last-child{border-bottom:none}
-.l1{display:grid;grid-template-columns:minmax(0,1fr) 58px 58px 44px;gap:6px;align-items:center;font-size:13px}
-.nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ab{font-size:10px;padding:0 4px;border-radius:4px;background:var(--accentbg);color:var(--accent);margin-left:4px;vertical-align:1px}
-.v{text-align:right;font-variant-numeric:tabular-nums;font-size:14px}
-.s{font-size:11px;text-align:center;border-radius:6px;padding:2px 0}
+.l1{display:grid;grid-template-columns:minmax(0,1fr) 66px 60px 54px;gap:5px;align-items:center}
+.l1.o{grid-template-columns:minmax(0,1fr) 66px 60px}
+.nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:16px}
+.ab{font-size:10px;padding:0 4px;border-radius:5px;background:var(--accentbg);color:var(--accent);margin-left:4px;vertical-align:2px}
+.v{text-align:right;font-variant-numeric:tabular-nums;font-size:17px}
+.s{font-size:13px;text-align:center;border-radius:7px;padding:2px 0}
+.big{display:none;margin-top:8px}
+.r.open .big{display:block}
+.chips{margin-top:6px}
+.chips span{display:inline-block;font-size:12px;padding:3px 8px;border-radius:8px;background:var(--gray);color:var(--sub);margin:0 6px 4px 0}
 .up{color:var(--red);background:var(--redbg)}.dn{color:var(--green);background:var(--greenbg)}.nu{color:var(--sub);background:var(--gray)}
-.l2{font-size:11px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.l2{font-size:12px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hot{color:var(--red)}.cool{color:var(--green)}.soon{color:var(--sub);font-weight:600}
-.ex{display:none;font-size:12px;color:var(--sub);background:var(--gray);border-radius:8px;padding:6px 8px;margin-top:5px;line-height:1.5;white-space:normal}
+.ex{display:none;font-size:13px;color:var(--sub);background:var(--gray);border-radius:8px;padding:6px 8px;margin-top:5px;line-height:1.5;white-space:normal}
 .r.open .ex{display:block}.r.open .l2{white-space:normal}
 .stale{color:var(--muted);font-size:10px;margin-left:4px}
-.links{display:flex;gap:6px;margin-top:8px}
-.links a,.links button{flex:1;text-align:center;font-size:12px;padding:8px 0;border-radius:10px;background:var(--card);border:1px solid var(--line);color:var(--accent);text-decoration:none;font-family:inherit}
+.links{display:flex;gap:6px;margin-top:10px}
+.links a,.links button{flex:1;text-align:center;font-size:13px;padding:9px 0;border-radius:10px;background:var(--card);border:1px solid var(--line);color:var(--accent);text-decoration:none;font-family:inherit}
 .msg{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:8px;font-size:14px;line-height:1.6}
 .msg input{width:100%;font-size:14px;padding:8px;margin:8px 0;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
-.foot{font-size:10px;color:var(--muted);text-align:center;margin-top:8px}
+.foot{font-size:11px;color:var(--muted);text-align:center;margin-top:8px}
 .edu{display:none;margin-top:5px}
 .r.open .edu{display:block}
-.edu b{display:block;font-size:11px;font-weight:600;color:var(--fg);margin-top:6px}
-.edu p{margin:1px 0 0;font-size:12px;color:var(--sub);line-height:1.55;white-space:normal}
+.edu b{display:block;font-size:12px;font-weight:600;color:var(--fg);margin-top:6px}
+.edu p{margin:1px 0 0;font-size:13px;color:var(--sub);line-height:1.55;white-space:normal}
 #map{display:none;background:var(--card);border:1px solid var(--line);border-radius:14px;margin-top:8px;padding:10px}
 body.showmap #map{display:block}
-body.showmap #list,body.showmap #msg{display:none}
+body.showmap #main,body.showmap #msg{display:none}
 #map svg{width:100%;height:auto}
 #map .nd{cursor:pointer}
 #map .nd rect{stroke-width:1.5}
@@ -61,16 +67,18 @@ svg{display:block}
 <body>
 <div id="topedge"></div>
 <div class="wrap">
-  <div class="top">
-    <span class="score" id="score">—</span>
-    <div style="flex:1;min-width:0">
-      <div id="label" style="font-size:13px">載入中…</div>
-      <div class="meter"><i id="mark" style="left:50%"></i></div>
-      <div class="fomc" id="fomc"></div>
-    </div>
+  <div class="fomc" id="fomc">
+    <div class="h"><span>下次 FOMC 利率決策</span><span id="fomc-days"></span></div>
+    <div class="dt" id="fomc-dt">載入中…</div>
+    <div class="sub" id="fomc-sub"></div>
     <div class="upd" id="upd"></div>
   </div>
-  <div class="list" id="list"></div>
+  <div id="main">
+    <div class="sec">主要指標（點一行看大圖、規則和小百科）</div>
+    <div class="list" id="list"></div>
+    <div class="sec">其他參考</div>
+    <div class="list" id="list2"></div>
+  </div>
   <div id="map">
     <div style="font-size:14px;margin-bottom:6px">指標連動圖 <span style="font-size:11px;color:var(--muted)">點方塊看說明</span></div>
     <svg viewBox="0 0 340 330" role="img" aria-label="指標連動流程圖：油價推高通膨；就業強推高薪資，薪資再推高通膨；通膨和就業決定聯準會升息；升息讓股市房市降溫、消費招聘放慢，1 到 2 年後回頭壓低就業和通膨">
@@ -96,13 +104,12 @@ svg{display:block}
   </div>
   <div id="msg"></div>
   <div class="links">
-    <a id="lk-fw" href="https://www.cmegroup.com/markets/interest-rates/cme-fedwatch-tool.html" target="_blank" rel="noopener">FedWatch ↗</a>
-    <a id="lk-mm" href="https://www.macromicro.me/" target="_blank" rel="noopener">財經M平方 ↗</a>
-    <button id="lk-all" type="button">全部展開</button>
+    <a id="lk-fw" href="https://www.cmegroup.com/cn-t/markets/interest-rates/cme-fedwatch-tool.html" target="_blank" rel="noopener">FedWatch ↗</a>
     <button id="lk-map" type="button">連動圖</button>
+    <button id="lk-all" type="button">全部展開</button>
   </div>
-  <div class="foot">點一行看規則和教學・資料：FRED、Forex Factory</div>
-  <div class="foot" id="ffnote" style="display:none">市場預期暫時沒更新（Forex Factory 暫時擋住，每小時會自動重試，不影響分數）</div>
+  <div class="foot">資料：FRED、Forex Factory・偏升息／偏降息是依固定規則判斷，僅供參考</div>
+  <div class="foot" id="ffnote" style="display:none">市場預期暫時沒更新（Forex Factory 暫時擋住，每小時會自動重試）</div>
 </div>
 <script>
 // 部署 Apps Script 後，把網址貼在這裡（或在網址後加 ?api=…）
@@ -153,7 +160,13 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyFrwrgPj64DXtLp8IIaajtoC
       '股市大跌 → 民眾覺得自己變窮而少花錢（財富效果），企業也比較難募資 → 效果有點像升息，聯準會可能因此放慢升息腳步。'],
     taylor: ['史丹佛大學經濟學家泰勒在 1993 年提出的公式。這裡用：建議利率 = 中性利率 0.5% + 核心 PCE + 0.5 ×（核心 PCE − 2%）+（自然失業率 − 失業率）。',
       '只用到核心 PCE 和失業率兩個數字；但中性利率、自然失業率都是估計值，假設不同，算出來會差很多。',
-      '白話說：通膨每高於目標 1%，利率要多加 1.5%；失業率每低於正常水準 1%，利率要多加 1%。建議利率高於實際利率，代表聯準會「落後」，有升息壓力。']
+      '白話說：通膨每高於目標 1%，利率要多加 1.5%；失業率每低於正常水準 1%，利率要多加 1%。建議利率高於實際利率，代表聯準會「落後」，有升息壓力。'],
+    pce: ['和核心 PCE 同一份報告，由美國商務部經濟分析局每月底公布，差別是「不扣掉」食物和能源。',
+      '除了影響核心 PCE 的因素，油價、汽油、電費和糧食價格的影響特別大，所以起伏比核心 PCE 大。',
+      '聯準會 2% 目標正式的定義就是看整體 PCE，但做決策時更看核心 PCE，因為能源、食物常常只是短暫波動。兩者差距大，通常代表油價或糧價在推動通膨。'],
+    ppi: ['美國勞工統計局每月中公布，調查企業「賣出」商品和服務的價格（工廠出廠價、批發價等），這裡顯示的是最終需求 PPI 的年增率。',
+      '原物料、能源、運費、進口成本，以及企業之間的供需。油價變動通常會先反映在 PPI。',
+      'PPI 是「上游」價格，企業成本上升後，常在幾個月後轉嫁給消費者，所以 PPI 走高常被視為 CPI、PCE 未來可能上升的早期訊號。但企業不一定全部轉嫁，兩者不會一對一。']
   };
   var MAP = {
     oil: '<b>油價</b>：戰爭、產油國政策會推動油價。油價先推高整體通膨（汽油、電費），再透過運費、原物料，幾個月後慢慢滲進核心通膨。',
@@ -172,7 +185,9 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyFrwrgPj64DXtLp8IIaajtoC
     ahe: '平均每小時薪資（年增率）。英文 Average Hourly Earnings，縮寫 AHE。',
     wti: '西德州中級原油價格。英文 West Texas Intermediate，縮寫 WTI，是美國最主要的原油價格指標。',
     spx: '標準普爾 500 指數，簡稱標普 500。英文 S&P 500，SPX 是它的指數代號；S&P 是編製這個指數的公司「標準普爾」。',
-    taylor: '泰勒法則。英文 Taylor Rule，以提出它的經濟學家約翰・泰勒（John Taylor）命名。'
+    taylor: '泰勒法則。英文 Taylor Rule，以提出它的經濟學家約翰・泰勒（John Taylor）命名。',
+    pce: '個人消費支出物價指數（整體）。英文 Personal Consumption Expenditures Price Index，縮寫 PCE。',
+    ppi: '生產者物價指數。英文 Producer Price Index，縮寫 PPI。'
   };
   function eduBlock(key) {
     var e = EDU[key]; if (!e) return null;
@@ -190,25 +205,85 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyFrwrgPj64DXtLp8IIaajtoC
     var on = document.body.classList.toggle('showmap'); this.textContent = on ? '回儀表板' : '連動圖'; window.scrollTo(0, 0);
   });
 
-  function spark(sp) {
-    var W = 58, H = 18, NS = 'http://www.w3.org/2000/svg';
-    var svg = document.createElementNS(NS, 'svg'); svg.setAttribute('width', W); svg.setAttribute('height', H); svg.setAttribute('aria-hidden', 'true');
-    var pts = (sp && sp.pts) || []; if (!pts.length) return svg;
-    var vs = pts.map(function (p) { return p[1]; }), lo = Math.min.apply(null, vs), hi = Math.max.apply(null, vs);
-    if (sp.ref != null) { lo = Math.min(lo, sp.ref); hi = Math.max(hi, sp.ref); }
-    if (sp.type === 'bar') { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
+  var NS = 'http://www.w3.org/2000/svg';
+  function sv(tag, attrs, parent) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+  function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+  function fmtFor(key) {
+    if (key === 'nfp') return function (v) { return (v >= 0 ? '+' : '−') + (Math.abs(v) / 10).toFixed(1) + '萬'; };
+    if (key === 'wti') return function (v) { return '$' + v.toFixed(0); };
+    if (key === 'spx') return function (v) { return Math.round(v).toLocaleString(); };
+    var d = (key === 'core_cpi' || key === 'taylor') ? 2 : 1;
+    return function (v) { return v.toFixed(d) + '%'; };
+  }
+  function mLab(m) { return /^\d{4}-\d{2}/.test(m) ? m.slice(2, 4) + '/' + (+m.slice(5, 7)) : m; }
+  function domain(x) {
+    var pts = (x.spark && x.spark.pts) || [], vs = pts.map(function (p) { return p[1]; });
+    var lo = Math.min.apply(null, vs), hi = Math.max.apply(null, vs);
+    if (x.ref) { lo = Math.min(lo, x.ref.v); hi = Math.max(hi, x.ref.v); }
+    if (x.band) { lo = Math.min(lo, x.band.lo); hi = Math.max(hi, x.band.hi); }
+    if (x.spark && x.spark.type === 'bar') { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
     if (hi === lo) { hi += 1; lo -= 1; }
-    var y = function (v) { return H - 1.5 - (v - lo) / (hi - lo) * (H - 3); };
-    var color = getComputedStyle(document.documentElement).getPropertyValue('--blue').trim();
-    if (sp.ref != null) { var l = document.createElementNS(NS, 'line'); l.setAttribute('x1', 0); l.setAttribute('x2', W); l.setAttribute('y1', y(sp.ref)); l.setAttribute('y2', y(sp.ref)); l.setAttribute('stroke', '#888780'); l.setAttribute('stroke-dasharray', '2,2'); svg.appendChild(l); }
-    if (sp.type === 'bar') {
+    var pad = (hi - lo) * 0.08; return [lo - pad, hi + pad];
+  }
+  function spark(x) {
+    var W = 60, H = 24, svg = sv('svg', { width: W, height: H, 'aria-hidden': 'true' });
+    var pts = (x.spark && x.spark.pts) || []; if (!pts.length) return svg;
+    var dm = domain(x), y = function (v) { return H - 2 - (v - dm[0]) / (dm[1] - dm[0]) * (H - 4); };
+    var color = css('--blue');
+    if (x.band) sv('rect', { x: 0, y: y(x.band.hi), width: W, height: Math.max(1, y(x.band.lo) - y(x.band.hi)), fill: css('--green'), opacity: .18 }, svg);
+    if (x.ref) sv('line', { x1: 0, x2: W, y1: y(x.ref.v), y2: y(x.ref.v), stroke: '#888780', 'stroke-dasharray': '2,2' }, svg);
+    if (x.spark.type === 'bar') {
       var bw = W / pts.length;
-      pts.forEach(function (p, i) { var r = document.createElementNS(NS, 'rect'); var y0 = y(0), y1 = y(p[1]); r.setAttribute('x', i * bw + bw * 0.2); r.setAttribute('width', bw * 0.6); r.setAttribute('y', Math.min(y0, y1)); r.setAttribute('height', Math.max(1, Math.abs(y1 - y0))); r.setAttribute('fill', color); r.setAttribute('opacity', i === pts.length - 1 ? 1 : .55); svg.appendChild(r); });
+      pts.forEach(function (p, i) { var y0 = y(0), y1 = y(p[1]); sv('rect', { x: i * bw + bw * 0.2, width: bw * 0.6, y: Math.min(y0, y1), height: Math.max(1, Math.abs(y1 - y0)), fill: color, opacity: i === pts.length - 1 ? 1 : .55 }, svg); });
     } else {
-      var d = pts.map(function (p, i) { return (i ? 'L' : 'M') + (i * (W - 3) / (pts.length - 1)).toFixed(1) + ',' + y(p[1]).toFixed(1); }).join('');
-      var path = document.createElementNS(NS, 'path'); path.setAttribute('d', d); path.setAttribute('fill', 'none'); path.setAttribute('stroke', color); path.setAttribute('stroke-width', '1.5'); path.setAttribute('stroke-linejoin', 'round'); svg.appendChild(path);
-      var c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', W - 3); c.setAttribute('cy', y(pts[pts.length - 1][1])); c.setAttribute('r', 2); c.setAttribute('fill', color); svg.appendChild(c);
+      var d = pts.map(function (p, i) { return (i ? 'L' : 'M') + (i * (W - 4) / (pts.length - 1) + 1).toFixed(1) + ',' + y(p[1]).toFixed(1); }).join('');
+      sv('path', { d: d, fill: 'none', stroke: color, 'stroke-width': 1.6, 'stroke-linejoin': 'round' }, svg);
+      sv('circle', { cx: W - 3, cy: y(pts[pts.length - 1][1]), r: 2.2, fill: color }, svg);
     }
+    return svg;
+  }
+  function bigChart(x) {
+    var pts = (x.spark && x.spark.pts) || []; if (pts.length < 2) return null;
+    var W = 340, H = 160, L = 44, R = 8, T = 18, B = 20, fmt = fmtFor(x.key);
+    var svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, width: '100%', role: 'img', 'aria-label': x.name + ' 一年走勢' });
+    var dm = domain(x), y = function (v) { return T + (dm[1] - v) / (dm[1] - dm[0]) * (H - T - B); };
+    var n = pts.length, isBar = x.spark.type === 'bar';
+    var xp = function (i) { return isBar ? L + (i + 0.5) * (W - L - R) / n : L + i * (W - L - R) / (n - 1); };
+    var ink = css('--fg'), muted = '#888780', color = css('--blue');
+    [dm[0] + (dm[1] - dm[0]) * 0.08, (dm[0] + dm[1]) / 2, dm[1] - (dm[1] - dm[0]) * 0.08].forEach(function (v) {
+      sv('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: css('--line'), 'stroke-width': 1 }, svg);
+      var t = sv('text', { x: L - 4, y: y(v) + 4, 'font-size': 10, fill: muted, 'text-anchor': 'end' }, svg); t.textContent = fmt(v);
+    });
+    if (x.band) {
+      sv('rect', { x: L, y: y(x.band.hi), width: W - L - R, height: Math.max(1, y(x.band.lo) - y(x.band.hi)), fill: css('--green'), opacity: .15 }, svg);
+      var tb = sv('text', { x: L + 4, y: y(x.band.lo) - 4, 'font-size': 11, fill: css('--sub'), 'text-anchor': 'start', stroke: css('--card'), 'stroke-width': 3, 'paint-order': 'stroke' }, svg); tb.textContent = x.band.label;
+    }
+    if (x.ref) {
+      sv('line', { x1: L, x2: W - R, y1: y(x.ref.v), y2: y(x.ref.v), stroke: muted, 'stroke-dasharray': '4,3', 'stroke-width': 1.2 }, svg);
+      var above = y(x.ref.v) > T + 14;
+      var tr = sv('text', { x: isBar ? L + 4 : W - R, y: above ? y(x.ref.v) - 4 : y(x.ref.v) + 13, 'font-size': 11, fill: css('--sub'), 'text-anchor': isBar ? 'start' : 'end', stroke: css('--card'), 'stroke-width': 3, 'paint-order': 'stroke' }, svg); tr.textContent = x.ref.label;
+    }
+    if (isBar) {
+      var bw = (W - L - R) / n;
+      pts.forEach(function (p, i) { var y0 = y(0), y1 = y(p[1]); sv('rect', { x: xp(i) - bw * 0.3, width: bw * 0.6, y: Math.min(y0, y1), height: Math.max(1, Math.abs(y1 - y0)), fill: color, opacity: i === n - 1 ? 1 : .55 }, svg); });
+    } else {
+      sv('path', { d: pts.map(function (p, i) { return (i ? 'L' : 'M') + xp(i).toFixed(1) + ',' + y(p[1]).toFixed(1); }).join(''), fill: 'none', stroke: color, 'stroke-width': 2, 'stroke-linejoin': 'round' }, svg);
+    }
+    var vs = pts.map(function (p) { return p[1]; }), iHi = vs.indexOf(Math.max.apply(null, vs)), iLo = vs.indexOf(Math.min.apply(null, vs));
+    function mark(i, label, below) {
+      var cx = xp(i), cy = y(vs[i]);
+      if (!isBar) sv('circle', { cx: cx, cy: cy, r: i === n - 1 ? 4 : 3, fill: color }, svg);
+      var anchor = cx > W - 70 ? 'end' : cx < L + 40 ? 'start' : 'middle';
+      if (below && cy + 15 > H - B) below = false;
+      if (!below && cy - 7 < 11) below = true;
+      var t = sv('text', { x: cx, y: below ? cy + 15 : cy - 7, 'font-size': 11, fill: ink, 'text-anchor': anchor, stroke: css('--card'), 'stroke-width': 3, 'paint-order': 'stroke' }, svg); t.textContent = label;
+    }
+    if (iHi < n - 3) mark(iHi, '最高 ' + fmt(vs[iHi]), false);
+    if (iLo < n - 3 && iLo !== iHi && vs[iLo] !== vs[n - 1]) mark(iLo, '最低 ' + fmt(vs[iLo]), true);
+    mark(n - 1, '現在 ' + fmt(vs[n - 1]), vs[n - 1] >= (dm[0] + dm[1]) / 2 ? false : true);
+    [0, Math.floor((n - 1) / 2), n - 1].forEach(function (i) {
+      var t = sv('text', { x: xp(i), y: H - 4, 'font-size': 10, fill: muted, 'text-anchor': i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle' }, svg); t.textContent = mLab(pts[i][0]);
+    });
     return svg;
   }
 
@@ -216,6 +291,11 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyFrwrgPj64DXtLp8IIaajtoC
     var wrap = el('div', 'l2');
     var r = x.release;
     if (!r) { wrap.textContent = x.note || ''; return wrap; }
+    if (x.group === 'other') {
+      wrap.appendChild(document.createTextNode((x.note || '') + (r.last ? '・本次 ' + shortDate(r.last.at) : '')));
+      if (r.next) { var wn = when(r.next.at); wrap.appendChild(el('span', wn.soon ? 'soon' : '', '・下次 ' + wn.txt)); }
+      return wrap;
+    }
     if (r.last) {
       var lab = r.last.label ? r.last.label + ' ' : '';
       wrap.appendChild(document.createTextNode('本次 ' + shortDate(r.last.at) + ' ' + lab + (r.last.actual ? '實際 ' + r.last.actual : '待更新') + (r.last.forecast ? ' vs 預期 ' + r.last.forecast : '') + ' '));
@@ -233,34 +313,42 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyFrwrgPj64DXtLp8IIaajtoC
   }
 
   function render(d) {
-    var max = d.max || 1, sc = d.score || 0;
-    $('score').textContent = (sc > 0 ? '+' : '') + sc;
-    var lb = sc >= d.hikeAt ? ['偏升息', 'var(--red)'] : sc <= d.cutAt ? ['偏降息', 'var(--green)'] : ['中性・觀望', 'var(--sub)'];
-    $('label').innerHTML = '';
-    var s1 = el('span', '', lb[0]); s1.style.color = lb[1]; $('label').appendChild(s1);
-    var s2 = el('span', '', '　滿分 ±' + max); s2.style.cssText = 'color:var(--muted);font-size:11px'; $('label').appendChild(s2);
-    $('mark').style.left = 'calc(' + ((sc + max) / (2 * max) * 100) + '% - 1.5px)';
-    var u = twParts(d.updated); $('upd').innerHTML = ''; $('upd').appendChild(document.createTextNode(u.m + '/' + u.d + ' ' + u.hm)); $('upd').appendChild(el('br')); $('upd').appendChild(document.createTextNode('自動更新'));
-    $('fomc').textContent = d.nextFomc ? '下次 FOMC 決策：' + when(d.nextFomc).txt : '';
-    if (d.links) { if (d.links.fedwatch) $('lk-fw').href = d.links.fedwatch; if (d.links.mm) $('lk-mm').href = d.links.mm; }
-    var list = $('list'); list.innerHTML = '';
+    var f = d.fomc || {}, nextAt = f.next || d.nextFomc;
+    if (nextAt) {
+      var t = twParts(nextAt), wd = '日一二三四五六'.charAt(new Date(t.ymd + 'T12:00:00+08:00').getDay());
+      var h = +t.hm.slice(0, 2), part = h < 6 ? '凌晨 ' : h < 12 ? '上午 ' : h < 18 ? '下午 ' : '晚上 ';
+      $('fomc-dt').textContent = t.m + '/' + t.d + '（' + wd + '）' + part + (h % 12 || 12) + ':' + t.hm.slice(3);
+      var days = Math.ceil((new Date(nextAt) - new Date()) / 864e5);
+      $('fomc-days').innerHTML = ''; $('fomc-days').appendChild(document.createTextNode('還有 ')); $('fomc-days').appendChild(el('b', '', String(Math.max(0, days)))); $('fomc-days').appendChild(document.createTextNode(' 天'));
+    } else { $('fomc-dt').textContent = '—'; }
+    var sub = [];
+    if (f.lo != null && f.hi != null) sub.push('目前利率 ' + f.lo.toFixed(2) + '%～' + f.hi.toFixed(2) + '%');
+    if (f.last && f.decision) sub.push('上次 ' + shortDate(f.last) + ' ' + f.decision);
+    $('fomc-sub').textContent = sub.join('・');
+    var u = twParts(d.updated); $('upd').textContent = '自動更新 ' + u.m + '/' + u.d + ' ' + u.hm;
+    if (d.links && d.links.fedwatch) $('lk-fw').href = d.links.fedwatch;
+    var list = $('list'), list2 = $('list2'); list.innerHTML = ''; list2.innerHTML = '';
     (d.indicators || []).forEach(function (x) {
+      var other = x.group === 'other';
       var row = el('div', 'r'); row.id = 'ind-' + x.key;
-      var l1 = el('div', 'l1');
+      var l1 = el('div', 'l1' + (other ? ' o' : ''));
       var nm = el('span', 'nm', x.name); nm.appendChild(el('span', 'ab', x.abbr)); if (x.stale) nm.appendChild(el('span', 'stale', '舊資料'));
       l1.appendChild(nm);
       var v = el('span', 'v', x.display); v.title = x.period; l1.appendChild(v);
-      l1.appendChild(spark(x.spark));
-      var pts = x.signal * x.weight;
-      l1.appendChild(el('span', 's ' + (x.signal > 0 ? 'up' : x.signal < 0 ? 'dn' : 'nu'), (x.signal > 0 ? '升' : x.signal < 0 ? '降' : '中') + (pts > 0 ? '+' : pts < 0 ? '' : ' ') + pts));
+      l1.appendChild(spark(x));
+      if (!other) l1.appendChild(el('span', 's ' + (x.signal > 0 ? 'up' : x.signal < 0 ? 'dn' : 'nu'), x.signal > 0 ? '偏升息' : x.signal < 0 ? '偏降息' : '中性'));
       row.appendChild(l1);
       row.appendChild(line2(x));
-      var ex = el('div', 'ex', x.period + '・權重 ' + x.weight + '　' + x.rule);
-      row.appendChild(ex);
+      var big = el('div', 'big'), bc = bigChart(x);
+      if (bc) big.appendChild(bc);
+      if (x.chips && x.chips.length) { var ch = el('div', 'chips'); x.chips.forEach(function (c) { ch.appendChild(el('span', '', c)); }); big.appendChild(ch); }
+      row.appendChild(big);
+      if (x.rule) row.appendChild(el('div', 'ex', x.period + '資料　' + x.rule));
       var ed = eduBlock(x.key); if (ed) row.appendChild(ed);
       row.addEventListener('click', function () { row.classList.toggle('open'); });
-      list.appendChild(row);
+      (other ? list2 : list).appendChild(row);
     });
+    list2.parentNode && (list2.style.display = list2.children.length ? '' : 'none');
     $('msg').innerHTML = '';
     if (d.errors && d.errors.length) showMsg('部分數據這次沒抓到，先顯示上一次的數字：' + d.errors.join('；'));
     $('ffnote').style.display = d.ffOk === false ? 'block' : 'none';
@@ -282,14 +370,14 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyFrwrgPj64DXtLp8IIaajtoC
     rows.forEach(function (r) { r.classList.toggle('open', open); }); this.textContent = open ? '全部收合' : '全部展開';
   });
 
-  if (!api) { $('label').textContent = '尚未設定資料網址'; showMsg('請貼上 Apps Script 部署後的網址：', true); return; }
+  if (!api) { $('fomc-dt').textContent = '尚未設定資料網址'; showMsg('請貼上 Apps Script 部署後的網址：', true); return; }
   var cacheKey = 'fedCache';
   try { var c = JSON.parse(localStorage.getItem(cacheKey) || 'null'); if (c) render(c); } catch (e) {}
   fetch(api, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
     if (!d || !d.indicators) throw new Error('資料格式不對');
     localStorage.setItem(cacheKey, JSON.stringify(d)); render(d);
   }).catch(function (e) {
-    if (!localStorage.getItem(cacheKey)) { $('label').textContent = '讀取失敗'; }
+    if (!localStorage.getItem(cacheKey)) { $('fomc-dt').textContent = '讀取失敗'; }
     showMsg('暫時連不到資料（' + e.message + '），顯示的是上次的數字。');
   });
 })();

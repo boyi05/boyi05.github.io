@@ -22,6 +22,10 @@ var SERIES = {
   DCOILWTICO: 'WTI 油價',
   SP500: 'S&P 500',
   EFFR: '聯邦基金有效利率',
+  DFEDTARL: '聯邦基金目標區間下限',
+  DFEDTARU: '聯邦基金目標區間上限',
+  PCEPI: '整體 PCE 物價指數',
+  PPIFIS: 'PPI 最終需求指數',
   NROU: '自然失業率（CBO）'
 };
 
@@ -35,7 +39,7 @@ var FF_TITLES = {
 };
 
 // 各指標對應的公布類型（「日程」分頁的第一欄）
-var RELEASE_TYPE = { core_pce: 'PCE', core_cpi: 'CPI', unrate: '就業', nfp: '就業', ahe: '就業' };
+var RELEASE_TYPE = { core_pce: 'PCE', core_cpi: 'CPI', unrate: '就業', nfp: '就業', ahe: '就業', pce: 'PCE', ppi: 'PPI' };
 
 var DEFAULT_RULES = [
   ['key', '指標', '縮寫', '權重', '偏升息門檻', '偏降息門檻', '說明（改門檻後說明會自動更新在網頁上）'],
@@ -55,8 +59,7 @@ var DEFAULT_SETTINGS = [
   ['綜合偏降息門檻', -3, '總分小於等於這個數字，顯示「偏降息」'],
   ['泰勒法則中性利率', 0.5, '實質中性利率 r*（%），常見假設 0.5～1'],
   ['FRED API 金鑰', '', '平常留白。只有 FRED 擋住免金鑰下載時才需要填'],
-  ['FedWatch 網址', 'https://www.cmegroup.com/markets/interest-rates/cme-fedwatch-tool.html', ''],
-  ['財經M平方網址', 'https://www.macromicro.me/', '']
+  ['FedWatch 網址', 'https://www.cmegroup.com/cn-t/markets/interest-rates/cme-fedwatch-tool.html', '']
 ];
 
 // 日程：類型、美東日期、美東時間（BLS、BEA、聯準會公布的官方日程）
@@ -74,6 +77,10 @@ var DEFAULT_SCHEDULE = [
   ['就業', '2027-01-08', '08:30', ''], ['就業', '2027-02-05', '08:30', ''], ['就業', '2027-03-05', '08:30', ''], ['就業', '2027-04-02', '08:30', ''],
   ['就業', '2027-05-07', '08:30', ''], ['就業', '2027-06-04', '08:30', ''], ['就業', '2027-07-02', '08:30', ''], ['就業', '2027-08-06', '08:30', ''],
   ['就業', '2027-09-03', '08:30', ''], ['就業', '2027-10-08', '08:30', ''], ['就業', '2027-11-05', '08:30', ''], ['就業', '2027-12-03', '08:30', ''],
+  ['PPI', '2026-11-13', '08:30', '10 月資料'], ['PPI', '2026-12-15', '08:30', '11 月資料'],
+  ['PPI', '2027-01-14', '08:30', ''], ['PPI', '2027-02-12', '08:30', ''], ['PPI', '2027-03-12', '08:30', ''], ['PPI', '2027-04-14', '08:30', ''],
+  ['PPI', '2027-05-13', '08:30', ''], ['PPI', '2027-06-11', '08:30', ''], ['PPI', '2027-07-15', '08:30', ''], ['PPI', '2027-08-10', '08:30', ''],
+  ['PPI', '2027-09-10', '08:30', ''], ['PPI', '2027-10-15', '08:30', ''], ['PPI', '2027-11-12', '08:30', ''], ['PPI', '2027-12-15', '08:30', ''],
   ['FOMC', '2026-10-28', '14:00', ''], ['FOMC', '2026-12-09', '14:00', ''],
   ['FOMC', '2027-01-27', '14:00', ''], ['FOMC', '2027-03-17', '14:00', ''], ['FOMC', '2027-04-28', '14:00', ''], ['FOMC', '2027-06-09', '14:00', ''],
   ['FOMC', '2027-07-28', '14:00', ''], ['FOMC', '2027-09-15', '14:00', ''], ['FOMC', '2027-11-17', '14:00', '10/27 那次只討論策略、不做利率決策']
@@ -88,6 +95,7 @@ function setup() {
   syncRuleNotes_(ss);
   ensureSheet_(ss, '設定', DEFAULT_SETTINGS);
   ensureSheet_(ss, '日程', DEFAULT_SCHEDULE);
+  syncSchedule_(ss);
   ensureSheet_(ss, '預期值', [['key', '公布時間(UTC)', '預期', '前值', '抓取時間']]);
   ensureSheet_(ss, '輸出', [['（程式自動產生，請勿修改）']]);
   ScriptApp.getProjectTriggers().forEach(function (t) {
@@ -182,6 +190,18 @@ function syncRuleNotes_(ss) {
   DEFAULT_RULES.slice(1).forEach(function (d) {
     for (var i = 1; i < rows.length; i++) if (rows[i][0] === d[0]) sh.getRange(i + 1, 7).setValue(d[6]);
   });
+}
+
+/** 把程式內建、但「日程」分頁還沒有的日期補進去（不刪你自己加的） */
+function syncSchedule_(ss) {
+  var sh = ss.getSheetByName('日程'), tz = ss.getSpreadsheetTimeZone();
+  var have = {};
+  sh.getDataRange().getValues().slice(1).forEach(function (r) {
+    var d = r[1] instanceof Date ? Utilities.formatDate(r[1], tz, 'yyyy-MM-dd') : String(r[1]).trim();
+    have[r[0] + '|' + d] = true;
+  });
+  var add = DEFAULT_SCHEDULE.slice(1).filter(function (r) { return !have[r[0] + '|' + r[1]]; });
+  if (add.length) sh.getRange(sh.getLastRow() + 1, 1, add.length, 4).setNumberFormat('@').setValues(add);
 }
 
 function readSettings_(ss) {
@@ -296,7 +316,12 @@ function byMonth_(arr) { var o = {}; (arr || []).forEach(function (x) { o[ym_(x.
 function lastMonth_(arr) { return arr && arr.length ? ym_(arr[arr.length - 1].d) : null; }
 function yoySeries_(arr) {
   var m = byMonth_(arr), out = [];
-  Object.keys(m).sort().forEach(function (k) { var p = m[addMonths_(k, -12)]; if (p) out.push({ m: k, v: (m[k] / p - 1) * 100 }); });
+  Object.keys(m).sort().forEach(function (k) {
+    var p = m[addMonths_(k, -12)];
+    // 一年前那個月剛好缺資料（例如 2025 年 10 月美國政府關門）時，用前後兩個月平均補上
+    if (!p && m[addMonths_(k, -13)] && m[addMonths_(k, -11)]) p = (m[addMonths_(k, -13)] + m[addMonths_(k, -11)]) / 2;
+    if (p) out.push({ m: k, v: (m[k] / p - 1) * 100 });
+  });
   return out;
 }
 function momSeries_(arr) {
@@ -375,7 +400,8 @@ function buildDashboard(data, rules, settings, schedule, forecasts, now, old) {
     }
     var nf = next ? parseFF_(fc(next)) : null;
     var info = { last: null, next: next ? { at: next, label: unitLabel[key], forecast: nf === null ? null : unitFmt[key](nf) } : null };
-    if (last) {
+    if (last && !actualFor[key]) info.last = { at: last };
+    else if (last) {
       var etMonth = Utilities.formatDate(new Date(last), TZ_ET, 'yyyy-MM');
       var refM = addMonths_(etMonth, -1);
       var act = actualFor[key](refM), f = fc(last), fv = parseFF_(f), beat = null, dir = null;
@@ -475,13 +501,77 @@ function buildDashboard(data, rules, settings, schedule, forecasts, now, old) {
       spark: { type: 'line', ref: r_(E, 2), pts: pts }, note: '實際利率 ' + pct_(E, 2) + '・依公式自算' };
   });
 
+  // 其他參考：整體 PCE、PPI（只顯示，不判斷）
+  var pceY = yoySeries_(data.PCEPI), ppiY = yoySeries_(data.PPIFIS);
+  safe('pce', function () {
+    var L = pceY[pceY.length - 1];
+    return { group: 'other', name: '整體 PCE', abbr: 'PCE', display: pct_(L.v, 1), period: mLabel_(L.m), weight: 0, signal: 0,
+      spark: { type: 'line', ref: 2, pts: lastN_(pceY, 13).map(function (x) { return [x.m, r_(x.v, 2)]; }) }, note: '年增率・含食物和能源', release: releaseInfo('pce') };
+  });
+  safe('ppi', function () {
+    var L = ppiY[ppiY.length - 1];
+    return { group: 'other', name: '生產者物價', abbr: 'PPI', display: pct_(L.v, 1), period: mLabel_(L.m), weight: 0, signal: 0,
+      spark: { type: 'line', ref: null, pts: lastN_(ppiY, 13).map(function (x) { return [x.m, r_(x.v, 2)]; }) }, note: '年增率・生產端成本', release: releaseInfo('ppi') };
+  });
+
+  // 每項加上參考線與「比 3 個月前／比 1 年前」
+  var natList = (data.NROU || []).map(function (x) { return { m: ym_(x.d), v: x.v }; });
+  var natNow = natList.length ? atOrBefore_(natList, ym_(nowIso)) : null;
+  function avg_(a) { return a.reduce(function (t, x) { return t + x; }, 0) / a.length; }
+  function sgn_(v, d, unit) { return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d) + (unit || ''); }
+  inds.forEach(function (x) {
+    if (!x.group) x.group = 'main';
+    var pts = (x.spark && x.spark.pts) || [], vals = pts.map(function (p) { return p[1]; });
+    var n = vals.length, last = vals[n - 1], v3 = n >= 4 ? vals[n - 4] : null, v12 = n >= 13 ? vals[0] : null;
+    var chips = [];
+    function ppChips() { if (v3 !== null) chips.push('比 3 個月前 ' + sgn_(last - v3, 1)); if (v12 !== null) chips.push('比 1 年前 ' + sgn_(last - v12, 1)); }
+    function pctChips() { if (v3) chips.push('比 3 個月前 ' + sgn_((last / v3 - 1) * 100, 1, '%')); if (v12) chips.push('比 1 年前 ' + sgn_((last / v12 - 1) * 100, 1, '%')); }
+    try {
+      switch (x.key) {
+        case 'core_pce': case 'pce': x.ref = { v: 2, label: '目標 2%' }; ppChips(); break;
+        case 'core_cpi': x.ref = { v: 0.17, label: '約年化 2%（0.17%）' };
+          chips.push('3 個月平均 ' + avg_(vals.slice(-3)).toFixed(2) + '%'); chips.push('1 年平均 ' + avg_(vals.slice(-12)).toFixed(2) + '%'); break;
+        case 'unrate': if (natNow !== null) x.ref = { v: r_(natNow, 2), label: '自然失業率 ' + natNow.toFixed(1) + '%' }; ppChips(); break;
+        case 'nfp': x.ref = { v: 0, label: '0（沒有新增）' };
+          chips.push('3 個月平均 ' + wan_(avg_(vals.slice(-3)))); chips.push('1 年平均 ' + wan_(avg_(vals.slice(-12)))); break;
+        case 'ahe': x.band = { lo: 3, hi: 3.5, label: '3%～3.5%：和 2% 通膨相容' }; ppChips(); break;
+        case 'wti': {
+          var a = data.DCOILWTICO, Lw = a[a.length - 1], from = new Date(new Date(Lw.d).getTime() - 365 * 864e5).toISOString().slice(0, 10);
+          var yr = a.filter(function (o) { return o.d >= from; }).map(function (o) { return o.v; });
+          var av = avg_(yr); x.ref = { v: r_(av, 1), label: '一年平均 $' + av.toFixed(1) }; pctChips(); break; }
+        case 'spx': {
+          var b = data.SP500, Ls = b[b.length - 1], from2 = new Date(new Date(Ls.d).getTime() - 365 * 864e5).toISOString().slice(0, 10), hi = 0;
+          b.forEach(function (o) { if (o.d >= from2 && o.v > hi) hi = o.v; });
+          x.ref = { v: Math.round(hi), label: '一年高點 ' + Math.round(hi).toLocaleString() }; pctChips(); break; }
+        case 'taylor': if (x.spark.ref !== null) x.ref = { v: x.spark.ref, label: '實際利率 ' + x.spark.ref.toFixed(2) + '%' }; ppChips(); break;
+        case 'ppi': { var av2 = avg_(vals.slice(-12)); x.ref = { v: r_(av2, 2), label: '一年平均 ' + av2.toFixed(1) + '%' }; ppChips(); break; }
+      }
+    } catch (e) {}
+    x.chips = chips;
+  });
+
+  // FOMC：目前利率區間與上次決策
+  var fomc = { next: null, last: null, lo: null, hi: null, decision: null };
+  try {
+    var lo = data.DFEDTARL, hiA = data.DFEDTARU;
+    fomc.lo = lo[lo.length - 1].v; fomc.hi = hiA[hiA.length - 1].v;
+    var fs = schedule.filter(function (q) { return q.type === 'FOMC'; }).map(function (q) { return q.at; }).sort();
+    fs.forEach(function (at) { if (at <= nowIso) fomc.last = at; else if (!fomc.next) fomc.next = at; });
+    if (fomc.last) {
+      var dLast = Utilities.formatDate(new Date(fomc.last), TZ_ET, 'yyyy-MM-dd'), before = null;
+      hiA.forEach(function (o) { if (o.d <= dLast) before = o.v; });
+      var diff = r_(fomc.hi - before, 2);
+      fomc.decision = diff > 0 ? '升息 ' + Math.round(diff / 0.25) + ' 碼' : diff < 0 ? '降息 ' + Math.round(-diff / 0.25) + ' 碼' : '維持不變';
+    }
+  } catch (e) {}
+
   var score = 0, max = 0;
-  inds.forEach(function (x) { score += x.signal * x.weight; max += x.weight; });
+  inds.forEach(function (x) { if (x.group === 'main') { score += x.signal * x.weight; max += x.weight; } });
   var nextFomc = schedule.filter(function (s) { return s.type === 'FOMC' && s.at > nowIso; }).map(function (s) { return s.at; }).sort()[0] || null;
   return {
     updated: nowIso, score: score, max: max,
     hikeAt: num_(settings['綜合偏升息門檻'], 3), cutAt: num_(settings['綜合偏降息門檻'], -3),
-    nextFomc: nextFomc, indicators: inds,
-    links: { fedwatch: settings['FedWatch 網址'], mm: settings['財經M平方網址'] }
+    nextFomc: nextFomc, fomc: fomc, indicators: inds,
+    links: { fedwatch: 'https://www.cmegroup.com/cn-t/markets/interest-rates/cme-fedwatch-tool.html' }
   };
 }
