@@ -1669,7 +1669,7 @@ function drawKE(){chips($('#ke_c'),S.cats,KE.cat,v=>{KE.cat=v;drawKE()},c=>'<b>'
 /* ===== 小孩：存摺＋小島遊戲 ===== */
 async function loadKid(){if(!st.kid)st.kid=S.kids[0];
   chips($('#kidSel'),S.kids,st.kid,v=>{st.kid=v;loadKid()},kidLab);
-  chips($('#kidSeg'),['bank','report','stock','game','badge','rank'],st.kidView,v=>{st.kidView=v;loadKid()},v=>({bank:'💵 存摺',report:'📊 週報月報',stock:'📈 證券',game:'🏝️ 獎懲紀錄',badge:'🏅 徽章寵物',rank:'🏆 排行'})[v]);
+  chips($('#kidSeg'),['bank','report','stock','game','badge','rank'],st.kidView,v=>{st.kidView=v;loadKid()},v=>({bank:'💵 存摺',report:'📊 週報月報',stock:'📈 證券',game:'🏝️ 活動紀錄',badge:'🏅 徽章寵物',rank:'🏆 排行'})[v]);
   $('#kidSel').classList.toggle('hidden',st.kidView==='rank'||st.kidView==='stock');
   if(st.kidView==='stock')return loadKidStock();
   if(st.kidView==='report')return loadKidReport();
@@ -1685,8 +1685,8 @@ async function loadKid(){if(!st.kid)st.kid=S.kids[0];
    <div id="dPrev" class="mu"></div><button class="btn" onclick="deposit(this)">存入定存</button></div>
   <div class="card"><h3>定期存款</h3>${r.deposits.map(d=>`<div class="dep"><div class="row"><b>NT$ ${n(d.principal)}</b><span class="mu">${d.months} 個月</span><button class="sbtn" onclick="withdraw('${esc(d.id)}')">領出</button></div>
    <div class="prog"><i style="width:${Math.round(d.progress*100)}%"></i></div><div class="mu">${d.start} → ${d.end}・到期利息 +${n(d.full)}</div></div>`).join('')||'<div class="empty">沒有定存</div>'}</div>
-  <div class="card"><h3>交易明細</h3>${r.history.map(h=>`<div class="it"><div class="ic">${TYPE[h.type]||'•'}</div><div class="t">${esc(h.note)||esc(h.type)}<div class="mu">${h.date.slice(5)}・${esc(h.type)}${h.cat?'・'+esc(h.cat):''}</div></div>
-   <b class="${h.amount>=0?'plus':''}">${h.amount>=0?'+':''}${n(h.amount)}</b>${(h.type==='獎金'||h.type==='花錢')?kidEditBtn(h):''}</div>`).join('')||'<div class="empty">還沒有紀錄</div>'}</div>`;drawMon()}
+  <div class="card"><h3>交易明細</h3><div id="pbList"></div></div>`;moreList('pbList',r.history,h=>`<div class="it"><div class="ic">${TYPE[h.type]||'•'}</div><div class="t">${esc(h.note)||esc(h.type)}<div class="mu">${h.date.slice(5)}・${esc(h.type)}${h.cat?'・'+esc(h.cat):''}</div></div>
+   <b class="${h.amount>=0?'plus':''}">${h.amount>=0?'+':''}${n(h.amount)}</b>${(h.type==='獎金'||h.type==='花錢')?kidEditBtn(h):''}</div>`,'還沒有紀錄');drawMon()}
 async function bankCfg(){if(!await ask(`<h3>⚙️ 定存設定</h3><label>年利率（%）</label><input id="bc_r" type="number" step="0.1" inputmode="decimal" value="${Math.round(S.rate*1000)/10}">
   <label>提前解約利息打幾折（0.8 = 八折，0 = 沒有利息）</label><input id="bc_d" type="number" step="0.1" inputmode="decimal" value="${S.discount}">
   <label>最低存款金額（元）</label><input id="bc_m" type="number" inputmode="numeric" value="${S.minDep}"><div class="mu">只影響之後新存的定存，已經存的不會變</div>`,'儲存'))return;
@@ -1698,6 +1698,11 @@ async function deposit(btn){const a=$('#dAmt').value;if(!(a>0))return toast('請
 async function withdraw(id){let p;try{p=await call('previewWithdraw',id)}catch(e){return toast(errMsg(e),1)}
   const html=p.early?`<h3>還沒到期</h3>到期日 ${p.end}。現在領出：本金 ${n(p.principal)} + 利息 ${n(p.interest)}（存滿 ${p.months} 個月，打 ${S.discount*10} 折）<br>到期可拿 ${n(p.full)}，會少拿 <b class="red">${n(p.full-p.interest)}</b> 元。確定嗎？`:`<h3>定存到期</h3>本金 ${n(p.principal)} + 利息 ${n(p.interest)}，領回活存？`;
   if(!await ask(html,'領出'))return;if(await run(null,'withdrawDeposit',id)!==null)loadKid()}
+/* 2026/12/13：長清單先列 15 筆，按「再看 15 筆」才往下 */
+const MORE_N=15,MORE_L={};
+function moreList(id,list,fn,empty){MORE_L[id]={list:list||[],fn:fn,n:MORE_N};moreDraw(id,empty)}
+function moreDraw(id,empty){const m=MORE_L[id],el=$('#'+id);if(!m||!el)return;const L=m.list;
+  el.innerHTML=L.length?L.slice(0,m.n).map(m.fn).join('')+(L.length>m.n?`<button class="sbtn" style="width:100%;margin-top:8px" onclick="MORE_L['${id}'].n+=MORE_N;moreDraw('${id}')">再看 ${Math.min(MORE_N,L.length-m.n)} 筆（還有 ${L.length-m.n} 筆）</button>`:''):`<div class="empty">${empty||'還沒有紀錄'}</div>`}
 function logBtn(x){const id='g'+Math.random().toString(36).slice(2);delItems[id]=x;return `<button class="del" onclick="logBox('${id}')">✏️</button>`}
 async function logBox(id){const x=delItems[id];
   const ok=await ask(`<h3>✏️ 修改 ${esc(x.kid)} 的紀錄</h3><div class="mu">${x.time}・${esc(x.type)}・${esc(x.status)}</div><label>名稱</label><input id="lg_n" value="${esc(x.name)}">
@@ -1714,8 +1719,8 @@ async function loadKidGame(){let r;try{r=await call('kidGame',st.kid)}catch(e){r
   $('#kidBody').innerHTML=`<div class="card hero2 row"><div>${av(st.kid,56)}</div><div style="flex:1"><b>${esc(PF(st.kid).nick||st.kid)}</b><div class="mu">Lv.${g.lv} ${titleOf(g.lv)}・${eraOf(g.maxLv)[1]}</div>
    <div class="prog"><i style="width:${Math.round(g.into/g.need*100)}%;background:#ffb020"></i></div><div class="mu">${g.into}/${g.need} 經驗・累積 ${n(g.exp)}</div></div><div style="text-align:right"><b class="gold" style="font-size:22px">🪙 ${n(g.coins)}</b></div></div>
   <button class="btn" onclick="awardBox('獎勵','${esc(st.kid)}')">🎁 獎勵 ／ ⚠️ 處罰</button>
-  <div class="card"><h3>遊戲紀錄</h3>${r.records.map(x=>`<div class="it" style="${x.status==='退回'||x.status==='取消'?'opacity:.5':''}"><div class="t">${esc(x.name)}<div class="mu">${x.time.slice(5)}・${esc(x.type)}・${esc(x.status)}${x.by?'・'+esc(x.by):''}${x.note?'・'+esc(x.note):''}</div></div>
-   <div style="text-align:right">${x.coins?`<b class="${x.coins>0?'gold':'red'}">${x.coins>0?'+':''}${n(x.coins)}</b>`:''}${x.exp?`<div class="mu">${x.exp>0?'+':''}${x.exp} 經驗</div>`:''}</div>${logBtn(x)}</div>`).join('')||'<div class="empty">還沒有紀錄</div>'}</div>`;loadImgs([PF(st.kid).photo])}
+  <div class="card"><h3>活動紀錄</h3><div class="mu">任務、獎勵、處罰、購買等（遊戲和寵物照顧不列）</div><div id="lgList"></div></div>`;moreList('lgList',r.records,x=>`<div class="it" style="${x.status==='退回'||x.status==='取消'?'opacity:.5':''}"><div class="t">${esc(x.name)}<div class="mu">${x.time.slice(5)}・${esc(x.type)}・${esc(x.status)}${x.by?'・'+esc(x.by):''}${x.note?'・'+esc(x.note):''}</div></div>
+   <div style="text-align:right">${x.coins?`<b class="${x.coins>0?'gold':'red'}">${x.coins>0?'+':''}${n(x.coins)}</b>`:''}${x.exp?`<div class="mu">${x.exp>0?'+':''}${x.exp} 經驗</div>`:''}</div>${logBtn(x)}</div>`,'還沒有紀錄');loadImgs([PF(st.kid).photo])}
 
 /* ===== 統計 ===== */
 function rangeOf(k){let y=+S.today.slice(0,4),m=+S.today.slice(5,7);if(k==='last'){m--;if(m<1){m=12;y--}}const p=v=>String(v).padStart(2,'0');return [`${y}-${p(m)}-01`,`${y}-${p(m)}-${p(new Date(y,m,0).getDate())}`]}
