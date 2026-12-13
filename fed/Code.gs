@@ -38,7 +38,8 @@ var FF_TITLES = {
   unrate: 'Unemployment Rate',
   nfp: 'Non-Farm Employment Change',
   ahe: 'Average Hourly Earnings m/m',
-  icsa: 'Unemployment Claims'
+  icsa: 'Unemployment Claims',
+  ppi: 'PPI m/m'
 };
 
 // 各指標對應的公布類型（「日程」分頁的第一欄）
@@ -54,7 +55,11 @@ var DEFAULT_RULES = [
   ['icsa', '初領失業金', 'ICSA', 1, 210, 250, '4 週平均（千人）低於升息門檻且沒有上升 → 偏升息（裁員少、就業緊）；高於降息門檻或比 3 個月前多 3 萬人以上 → 偏降息（裁員增加）'],
   ['wti', '油價', 'WTI', 1, 10, -10, '比 3 個月前漲超過升息門檻 % → 偏升息；跌超過降息門檻 % → 偏降息'],
   ['spx', '標普 500', 'SPX', 1, '', -10, '距一年高點跌幅超過降息門檻 % → 偏降息（市場重挫會讓聯準會較謹慎）'],
-  ['taylor', '泰勒法則', 'Taylor', 1, 0.5, -0.5, '建議利率比實際利率高出升息門檻以上 → 偏升息；低於降息門檻 → 偏降息']
+  ['taylor', '泰勒法則', 'Taylor', 1, 0.5, -0.5, '建議利率比實際利率高出升息門檻以上 → 偏升息；低於降息門檻 → 偏降息'],
+  ['fed_rate', '聯邦基金利率', 'Fed Rate', 1, 0.25, -0.25, '目前目標上限比 3 個月前高出升息門檻（1 碼）以上 → 偏升息（處於升息趨勢）；低於降息門檻 → 偏降息（處於降息趨勢）'],
+  ['us2y', '2 年期公債', 'US2Y', 1, 0.25, -0.25, '殖利率比目前目標利率上限高出升息門檻（1 碼）以上 → 偏升息（市場預期升息）；低於降息門檻 → 偏降息（市場預期降息）'],
+  ['pce', '整體 PCE', 'PCE', 1, 2.5, 2.5, '年增率高於升息門檻、且 3 個月內沒有明顯下降（降幅小於 0.3）→ 偏升息；低於降息門檻且比 3 個月前低 → 偏降息'],
+  ['ppi', '生產者物價', 'PPI', 1, 3.0, 2.0, '年增率高於升息門檻且 3 個月內未明顯回落（降幅小於 0.5）→ 偏升息；低於降息門檻 → 偏降息']
 ];
 
 var DEFAULT_SETTINGS = [
@@ -383,6 +388,7 @@ function buildDashboard(data, rules, settings, schedule, forecasts, now, old) {
   var nfp = diffSeries_(data.PAYEMS);
   var aheY = yoySeries_(data.CES0500000003), aheM = momSeries_(data.CES0500000003);
   var icsaK = (data.ICSA || []).map(function (x) { return { d: x.d, v: x.v / 1000 }; });
+  var pceY = yoySeries_(data.PCEPI), ppiY = yoySeries_(data.PPIFIS), ppiM = momSeries_(data.PPIFIS);
 
   // 實際值（以市場預期的單位）：某月份的數字
   var actualFor = {
@@ -390,15 +396,16 @@ function buildDashboard(data, rules, settings, schedule, forecasts, now, old) {
     core_cpi: function (m) { return find_(cpiM, m); },
     unrate: function (m) { return find_(ur, m); },
     nfp: function (m) { return find_(nfp, m); },
-    ahe: function (m) { return find_(aheM, m); }
+    ahe: function (m) { return find_(aheM, m); },
+    ppi: function (m) { return find_(ppiM, m); }
   };
   var unitFmt = {
     core_pce: function (v) { return pct_(v, 1); }, core_cpi: function (v) { return pct_(v, 1); },
     unrate: function (v) { return pct_(v, 1); }, nfp: function (v) { return wan_(v); }, ahe: function (v) { return pct_(v, 1); },
-    icsa: function (v) { return wanNum_(v); }
+    icsa: function (v) { return wanNum_(v); }, ppi: function (v) { return pct_(v, 1); }
   };
-  var unitLabel = { core_pce: '月增', core_cpi: '月增', unrate: '', nfp: '', ahe: '月增', icsa: '' };
-  var hawkHigher = { core_pce: true, core_cpi: true, unrate: false, nfp: true, ahe: true, icsa: false };
+  var unitLabel = { core_pce: '月增', core_cpi: '月增', unrate: '', nfp: '', ahe: '月增', icsa: '', ppi: '月增' };
+  var hawkHigher = { core_pce: true, core_cpi: true, unrate: false, nfp: true, ahe: true, icsa: false, ppi: true };
 
   function releaseInfo(key) {
     var type = RELEASE_TYPE[key];
@@ -539,35 +546,47 @@ function buildDashboard(data, rules, settings, schedule, forecasts, now, old) {
       spark: { type: 'line', ref: r_(E, 2), pts: pts }, note: '實際利率 ' + pct_(E, 2) + '・依公式自算' };
   });
 
-  // 其他參考：聯邦基金目標利率、2 年期公債殖利率、整體 PCE、PPI（只顯示，不判斷）
+  // 10. 聯邦基金目標利率
   safe('fed_rate', function () {
-    var hiA = data.DFEDTARU, loA = data.DFEDTARL;
+    var c = R('fed_rate'), hiA = data.DFEDTARU, loA = data.DFEDTARL;
     var Lh = hiA[hiA.length - 1], Ll = loA[loA.length - 1];
+    var t3 = new Date(new Date(Lh.d).getTime() - 91 * 864e5).toISOString().slice(0, 10), p3 = Lh.v;
+    hiA.forEach(function (x) { if (x.d <= t3) p3 = x.v; });
+    var chg = r_(Lh.v - p3, 2);
+    var s = sig_(c.hike !== null && chg >= c.hike, c.cut !== null && chg <= c.cut);
     var mEnd = {}; hiA.forEach(function (x) { mEnd[ym_(x.d)] = x.v; });
     var pts = lastN_(Object.keys(mEnd).sort().map(function (k) { return [k, r_(mEnd[k], 2)]; }), 13);
-    return { group: 'other', name: '聯邦基金利率', abbr: 'Fed Rate', display: pct_(Lh.v, 2), period: Number(Lh.d.slice(5, 7)) + '/' + Number(Lh.d.slice(8, 10)), weight: 0, signal: 0,
+    return { name: c.name, abbr: c.abbr, display: pct_(Lh.v, 2), period: Number(Lh.d.slice(5, 7)) + '/' + Number(Lh.d.slice(8, 10)), weight: c.weight, signal: s,
+      rule: '目標區間 ' + pct_(Ll.v, 2) + '～' + pct_(Lh.v, 2) + '，比 3 個月前 ' + (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%。規則：3 個月內升息達 ' + c.hike + '% 以上 → 偏升息；降息達 ' + Math.abs(c.cut) + '% 以上 → 偏降息；未變動 → 中性',
       spark: { type: 'line', ref: null, pts: pts }, note: '目標區間 ' + pct_(Ll.v, 2) + '～' + pct_(Lh.v, 2) + '・每日更新' };
   });
+  // 11. 2 年期公債殖利率
   safe('us2y', function () {
-    var a = data.DGS2, L = a[a.length - 1];
-    var hiA = data.DFEDTARU || [], targetHi = hiA.length ? hiA[hiA.length - 1].v : null;
+    var c = R('us2y'), a = data.DGS2, L = a[a.length - 1];
+    var hiA = data.DFEDTARU || [], targetHi = hiA.length ? hiA[hiA.length - 1].v : L.v;
+    var gap = r_(L.v - targetHi, 2);
+    var s = sig_(c.hike !== null && gap >= c.hike, c.cut !== null && gap <= c.cut);
     var mEnd = {}; a.forEach(function (x) { mEnd[ym_(x.d)] = x.v; });
     var pts = lastN_(Object.keys(mEnd).sort().map(function (k) { return [k, r_(mEnd[k], 2)]; }), 13);
-    var diffTxt = targetHi !== null
-      ? (L.v >= targetHi ? '高於目標上限 ' : '低於目標上限 ') + Math.abs(L.v - targetHi).toFixed(2) + '%'
-      : '每日更新';
-    return { group: 'other', name: '2 年期公債', abbr: 'US2Y', display: pct_(L.v, 2), period: Number(L.d.slice(5, 7)) + '/' + Number(L.d.slice(8, 10)), weight: 0, signal: 0,
-      spark: { type: 'line', ref: targetHi !== null ? r_(targetHi, 2) : null, pts: pts }, note: '市場預期的未來利率・' + diffTxt };
+    var diffTxt = (gap >= 0 ? '高於目標上限 ' : '低於目標上限 ') + Math.abs(gap).toFixed(2) + '%';
+    return { name: c.name, abbr: c.abbr, display: pct_(L.v, 2), period: Number(L.d.slice(5, 7)) + '/' + Number(L.d.slice(8, 10)), weight: c.weight, signal: s,
+      rule: '殖利率 ' + pct_(L.v, 2) + '，目前目標上限 ' + pct_(targetHi, 2) + '（差 ' + (gap >= 0 ? '+' : '') + gap.toFixed(2) + '%）。規則：高於目標上限達 ' + c.hike + '% 以上 → 偏升息；低於 ' + c.cut + '% 以下 → 偏降息',
+      spark: { type: 'line', ref: r_(targetHi, 2), pts: pts }, note: '市場預期的未來利率・' + diffTxt };
   });
-  var pceY = yoySeries_(data.PCEPI), ppiY = yoySeries_(data.PPIFIS);
+  // 12. 整體 PCE
   safe('pce', function () {
-    var L = pceY[pceY.length - 1];
-    return { group: 'other', name: '整體 PCE', abbr: 'PCE', display: pct_(L.v, 1), period: mLabel_(L.m), weight: 0, signal: 0,
+    var c = R('pce'), L = pceY[pceY.length - 1], p3 = atOrBefore_(pceY, addMonths_(L.m, -3));
+    var s = sig_(L.v > c.hike && L.v - p3 > -0.3, L.v < c.cut && L.v < p3);
+    return { name: c.name, abbr: c.abbr, display: pct_(L.v, 1), period: mLabel_(L.m), weight: c.weight, signal: s,
+      rule: '年增率 ' + pct_(L.v, 1) + '（3 個月前 ' + pct_(p3, 1) + '，目標 2%）。規則：高於 ' + c.hike + '% 且 3 個月內沒有明顯下降 → 偏升息；低於 ' + c.cut + '% 且下降 → 偏降息',
       spark: { type: 'line', ref: 2, pts: lastN_(pceY, 13).map(function (x) { return [x.m, r_(x.v, 2)]; }) }, note: '年增率・含食物和能源', release: releaseInfo('pce') };
   });
+  // 13. 生產者物價 PPI
   safe('ppi', function () {
-    var L = ppiY[ppiY.length - 1];
-    return { group: 'other', name: '生產者物價', abbr: 'PPI', display: pct_(L.v, 1), period: mLabel_(L.m), weight: 0, signal: 0,
+    var c = R('ppi'), L = ppiY[ppiY.length - 1], p3 = atOrBefore_(ppiY, addMonths_(L.m, -3));
+    var s = sig_(L.v > c.hike && L.v - p3 > -0.5, L.v < c.cut);
+    return { name: c.name, abbr: c.abbr, display: pct_(L.v, 1), period: mLabel_(L.m), weight: c.weight, signal: s,
+      rule: '年增率 ' + pct_(L.v, 1) + '（3 個月前 ' + pct_(p3, 1) + '）。規則：高於 ' + c.hike + '% 且未明顯回落 → 偏升息；低於 ' + c.cut + '% → 偏降息',
       spark: { type: 'line', ref: null, pts: lastN_(ppiY, 13).map(function (x) { return [x.m, r_(x.v, 2)]; }) }, note: '年增率・生產端成本', release: releaseInfo('ppi') };
   });
 

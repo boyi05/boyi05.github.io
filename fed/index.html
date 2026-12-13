@@ -9,8 +9,8 @@
 <meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
 <title>美國升降息儀表板</title>
 <style>
-:root{--bg:#f3f2ee;--card:#fff;--fg:#1f1e1d;--muted:#8a8780;--sub:#5f5e5a;--line:rgba(0,0,0,.08);--blue:#2a78d6;--red:#c43a3a;--redbg:#fcebeb;--green:#2f7d1f;--greenbg:#eaf3de;--gray:#f1efe8;--accent:#185fa5;--accentbg:#e6f1fb;--panel:#f6f4ee}
-@media (prefers-color-scheme:dark){:root{--bg:#141413;--card:#1f1f1e;--fg:#f0efec;--muted:#8a8780;--sub:#b4b2a9;--line:rgba(255,255,255,.08);--blue:#5b9be6;--red:#f09595;--redbg:#3a1b1b;--green:#97c459;--greenbg:#1e2a14;--gray:#2c2c2a;--accent:#85b7eb;--accentbg:#10263d;--panel:#282826}}
+:root{--bg:#f3f2ee;--card:#fff;--fg:#1f1e1d;--edu-fg:#333230;--muted:#8a8780;--sub:#5f5e5a;--line:rgba(0,0,0,.08);--open-bd:rgba(42,120,214,.32);--open-sh:0 4px 14px rgba(0,0,0,.06);--blue:#2a78d6;--red:#c43a3a;--redbg:#fcebeb;--green:#2f7d1f;--greenbg:#eaf3de;--gray:#f1efe8;--accent:#185fa5;--accentbg:#e6f1fb;--rulebg:#eff5fc;--panel:#f7f6f2}
+@media (prefers-color-scheme:dark){:root{--bg:#141413;--card:#1f1f1e;--fg:#f0efec;--edu-fg:#dcdad3;--muted:#8a8780;--sub:#b4b2a9;--line:rgba(255,255,255,.08);--open-bd:rgba(91,155,230,.38);--open-sh:0 4px 16px rgba(0,0,0,.35);--blue:#5b9be6;--red:#f09595;--redbg:#3a1b1b;--green:#97c459;--greenbg:#1e2a14;--gray:#2c2c2a;--accent:#85b7eb;--accentbg:#10263d;--rulebg:#162433;--panel:#262624}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;-webkit-text-size-adjust:100%}
 .wrap{max-width:440px;margin:0 auto;padding:calc(env(safe-area-inset-top, 0px) + 8px) 10px max(12px,env(safe-area-inset-bottom))}
@@ -23,10 +23,13 @@ body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,Bli
 .fomc .sub{font-size:13px;color:var(--sub);margin-top:3px}
 .fomc .upd{font-size:11px;color:var(--muted);margin-top:4px;text-align:right}
 .sec{font-size:13px;color:var(--sub);margin:14px 4px 6px}
-.list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.r.open{background:var(--panel)}
-.r{padding:9px 12px;border-bottom:1px solid var(--line);cursor:pointer;-webkit-tap-highlight-color:transparent}
-.r:last-child{border-bottom:none}
+.list{background:transparent}
+.r{background:var(--card);padding:9px 12px;border-left:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.r:first-child:not(.open),.r.open+.r:not(.open){border-top:1px solid var(--line);border-top-left-radius:14px;border-top-right-radius:14px}
+.r:last-child:not(.open),.r:not(.open):has(+.r.open){border-bottom-left-radius:14px;border-bottom-right-radius:14px}
+.r.open{margin:10px 0;padding:11px 12px 12px 14px;border:1px solid var(--open-bd);border-radius:14px;box-shadow:inset 4px 0 0 var(--blue),var(--open-sh)}
+.r.open:first-child{margin-top:0}
+.r.open:last-child{margin-bottom:0}
 .l1{display:grid;grid-template-columns:minmax(0,1fr) 66px 60px 54px;gap:5px;align-items:center}
 .l1.o{grid-template-columns:minmax(0,1fr) 66px 60px}
 .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:16px}
@@ -36,11 +39,11 @@ body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,Bli
 .big{display:none;margin-top:8px}
 .r.open .big{display:block}
 .chips{margin-top:6px}
-.chips span{display:inline-block;font-size:12px;padding:3px 8px;border-radius:8px;background:var(--card);color:var(--sub);margin:0 6px 4px 0}
+.chips span{display:inline-block;font-size:12px;padding:3px 8px;border-radius:8px;background:var(--gray);color:var(--fg);margin:0 6px 4px 0}
 .up{color:var(--red);background:var(--redbg)}.dn{color:var(--green);background:var(--greenbg)}.nu{color:var(--sub);background:var(--gray)}
 .l2{font-size:12px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hot{color:var(--red)}.cool{color:var(--green)}.soon{color:var(--sub);font-weight:600}
-.ex{display:none;font-size:13px;color:var(--sub);background:var(--card);border-radius:8px;padding:6px 8px;margin-top:5px;line-height:1.5;white-space:normal}
+.ex{display:none;font-size:13px;color:var(--edu-fg);background:var(--rulebg);border-radius:9px;padding:7px 10px;margin-top:7px;line-height:1.55;white-space:normal}
 .r.open .ex{display:block}.r.open .l2{white-space:normal}
 .stale{color:var(--muted);font-size:10px;margin-left:4px}
 .links{display:flex;gap:6px;margin-top:10px}
@@ -48,10 +51,11 @@ body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,Bli
 .msg{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:8px;font-size:14px;line-height:1.6}
 .msg input{width:100%;font-size:14px;padding:8px;margin:8px 0;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
 .foot{font-size:11px;color:var(--muted);text-align:center;margin-top:8px}
-.edu{display:none;margin-top:5px}
+.edu{display:none;margin-top:7px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 11px}
 .r.open .edu{display:block}
-.edu b{display:block;font-size:12px;font-weight:600;color:var(--fg);margin-top:6px}
-.edu p{margin:1px 0 0;font-size:13px;color:var(--sub);line-height:1.55;white-space:normal}
+.edu b{display:block;font-size:12px;font-weight:600;color:var(--accent);margin-top:8px}
+.edu b:first-child{margin-top:0}
+.edu p{margin:2px 0 0;font-size:13.5px;color:var(--edu-fg);line-height:1.6;white-space:normal}
 #map{display:none;background:var(--card);border:1px solid var(--line);border-radius:14px;margin-top:8px;padding:10px}
 body.showmap #map{display:block}
 body.showmap #main,body.showmap #msg{display:none}
@@ -75,10 +79,8 @@ svg{display:block}
     <div class="upd" id="upd"></div>
   </div>
   <div id="main">
-    <div class="sec">主要指標（點一行看大圖、規則和小百科）</div>
+    <div class="sec">各項指標（點一行看大圖、規則和小百科）</div>
     <div class="list" id="list"></div>
-    <div class="sec">其他參考</div>
-    <div class="list" id="list2"></div>
   </div>
   <div id="map">
     <div style="font-size:14px;margin-bottom:6px">指標連動圖 <span style="font-size:11px;color:var(--muted)">點方塊看說明</span></div>
@@ -270,12 +272,12 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyFrwrgPj64DXtLp8IIaajtoC
     });
     if (x.band) {
       sv('rect', { x: L, y: y(x.band.hi), width: W - L - R, height: Math.max(1, y(x.band.lo) - y(x.band.hi)), fill: css('--green'), opacity: .15 }, svg);
-      var tb = sv('text', { x: L + 4, y: y(x.band.lo) - 4, 'font-size': 11, fill: css('--sub'), 'text-anchor': 'start', stroke: css('--panel'), 'stroke-width': 3, 'paint-order': 'stroke' }, svg); tb.textContent = x.band.label;
+      var tb = sv('text', { x: L + 4, y: y(x.band.lo) - 4, 'font-size': 11, fill: css('--sub'), 'text-anchor': 'start', stroke: css('--card'), 'stroke-width': 3, 'paint-order': 'stroke' }, svg); tb.textContent = x.band.label;
     }
     if (x.ref) {
       sv('line', { x1: L, x2: W - R, y1: y(x.ref.v), y2: y(x.ref.v), stroke: muted, 'stroke-dasharray': '4,3', 'stroke-width': 1.2 }, svg);
       var above = y(x.ref.v) > T + 14;
-      var tr = sv('text', { x: isBar ? L + 4 : W - R, y: above ? y(x.ref.v) - 4 : y(x.ref.v) + 13, 'font-size': 11, fill: css('--sub'), 'text-anchor': isBar ? 'start' : 'end', stroke: css('--panel'), 'stroke-width': 3, 'paint-order': 'stroke' }, svg); tr.textContent = x.ref.label;
+      var tr = sv('text', { x: isBar ? L + 4 : W - R, y: above ? y(x.ref.v) - 4 : y(x.ref.v) + 13, 'font-size': 11, fill: css('--sub'), 'text-anchor': isBar ? 'start' : 'end', stroke: css('--card'), 'stroke-width': 3, 'paint-order': 'stroke' }, svg); tr.textContent = x.ref.label;
     }
     if (isBar) {
       var bw = (W - L - R) / n;
@@ -290,7 +292,7 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyFrwrgPj64DXtLp8IIaajtoC
       var anchor = cx > W - 70 ? 'end' : cx < L + 40 ? 'start' : 'middle';
       if (below && cy + 15 > H - B) below = false;
       if (!below && cy - 7 < 11) below = true;
-      var t = sv('text', { x: cx, y: below ? cy + 15 : cy - 7, 'font-size': 11, fill: ink, 'text-anchor': anchor, stroke: css('--panel'), 'stroke-width': 3, 'paint-order': 'stroke' }, svg); t.textContent = label;
+      var t = sv('text', { x: cx, y: below ? cy + 15 : cy - 7, 'font-size': 11, fill: ink, 'text-anchor': anchor, stroke: css('--card'), 'stroke-width': 3, 'paint-order': 'stroke' }, svg); t.textContent = label;
     }
     if (iHi < n - 3) mark(iHi, '最高 ' + fmt(vs[iHi]), false);
     if (iLo < n - 3 && iLo !== iHi && vs[iLo] !== vs[n - 1]) mark(iLo, '最低 ' + fmt(vs[iLo]), true);
@@ -305,8 +307,8 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyFrwrgPj64DXtLp8IIaajtoC
     var wrap = el('div', 'l2');
     var r = x.release;
     if (!r || (!r.last && !r.next)) { wrap.textContent = x.note || ''; return wrap; }
-    if (x.group === 'other') {
-      wrap.appendChild(document.createTextNode((x.note || '') + (r.last ? '・本次 ' + shortDate(r.last.at) : '')));
+    if (r.last && !('actual' in r.last)) {
+      wrap.appendChild(document.createTextNode((x.note ? x.note + '・' : '') + '本次 ' + shortDate(r.last.at)));
       if (r.next) { var wn = when(r.next.at); wrap.appendChild(el('span', wn.soon ? 'soon' : '', '・下次 ' + wn.txt)); }
       return wrap;
     }
@@ -341,16 +343,15 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyFrwrgPj64DXtLp8IIaajtoC
     $('fomc-sub').textContent = sub.join('・');
     var u = twParts(d.updated); $('upd').textContent = '自動更新 ' + u.m + '/' + u.d + ' ' + u.hm;
     if (d.links && d.links.fedwatch) $('lk-fw').href = d.links.fedwatch;
-    var list = $('list'), list2 = $('list2'); list.innerHTML = ''; list2.innerHTML = '';
+    var list = $('list'); list.innerHTML = '';
     (d.indicators || []).forEach(function (x) {
-      var other = x.group === 'other';
       var row = el('div', 'r'); row.id = 'ind-' + x.key;
-      var l1 = el('div', 'l1' + (other ? ' o' : ''));
+      var l1 = el('div', 'l1');
       var nm = el('span', 'nm', x.name); nm.appendChild(el('span', 'ab', x.abbr)); if (x.stale) nm.appendChild(el('span', 'stale', '舊資料'));
       l1.appendChild(nm);
       var v = el('span', 'v', x.display); v.title = x.period; l1.appendChild(v);
       l1.appendChild(spark(x));
-      if (!other) l1.appendChild(el('span', 's ' + (x.signal > 0 ? 'up' : x.signal < 0 ? 'dn' : 'nu'), x.signal > 0 ? '偏升息' : x.signal < 0 ? '偏降息' : '中性'));
+      l1.appendChild(el('span', 's ' + (x.signal > 0 ? 'up' : x.signal < 0 ? 'dn' : 'nu'), x.signal > 0 ? '偏升息' : x.signal < 0 ? '偏降息' : '中性'));
       row.appendChild(l1);
       row.appendChild(line2(x));
       var big = el('div', 'big'), bc = bigChart(x);
@@ -359,10 +360,18 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyFrwrgPj64DXtLp8IIaajtoC
       row.appendChild(big);
       if (x.rule) row.appendChild(el('div', 'ex', x.period + '資料　' + x.rule));
       var ed = eduBlock(x.key); if (ed) row.appendChild(ed);
-      row.addEventListener('click', function () { row.classList.toggle('open'); });
-      (other ? list2 : list).appendChild(row);
+      row.addEventListener('click', function () {
+        var willOpen = !row.classList.contains('open');
+        var prevTop = row.getBoundingClientRect().top;
+        document.querySelectorAll('.r.open').forEach(function (o) { if (o !== row) o.classList.remove('open'); });
+        row.classList.toggle('open', willOpen);
+        var diff = row.getBoundingClientRect().top - prevTop;
+        if (diff) window.scrollBy(0, diff);
+        var allRows = document.querySelectorAll('.r');
+        $('lk-all').textContent = (allRows.length && document.querySelectorAll('.r.open').length === allRows.length) ? '全部收合' : '全部展開';
+      });
+      list.appendChild(row);
     });
-    list2.parentNode && (list2.style.display = list2.children.length ? '' : 'none');
     $('msg').innerHTML = '';
     if (d.errors && d.errors.length) showMsg('部分數據這次沒抓到，先顯示上一次的數字：' + d.errors.join('；'));
     $('ffnote').style.display = d.ffOk === false ? 'block' : 'none';
@@ -380,8 +389,10 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyFrwrgPj64DXtLp8IIaajtoC
   }
 
   $('lk-all').addEventListener('click', function () {
-    var rows = document.querySelectorAll('.r'); var open = !document.querySelector('.r.open');
-    rows.forEach(function (r) { r.classList.toggle('open', open); }); this.textContent = open ? '全部收合' : '全部展開';
+    var rows = document.querySelectorAll('.r');
+    var allOpen = rows.length && document.querySelectorAll('.r.open').length === rows.length;
+    rows.forEach(function (r) { r.classList.toggle('open', !allOpen); });
+    this.textContent = !allOpen ? '全部收合' : '全部展開';
   });
 
   if (!api) { $('fomc-dt').textContent = '尚未設定資料網址'; showMsg('請貼上 Apps Script 部署後的網址：', true); return; }
