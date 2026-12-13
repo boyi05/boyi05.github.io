@@ -268,7 +268,7 @@ input.amt{font-size:24px;text-align:right;color:var(--red)}
 .pa.lunge{animation:plunge .5s ease-out}@keyframes plunge{0%,100%{transform:none}40%{transform:translateX(14px) scale(1.05,.95)}}
 .pa.cast{animation:pcast 1.2s ease-in-out}@keyframes pcast{0%,100%{transform:none}20%{transform:scale(1.08,.92)}40%,80%{transform:translateY(-4px) scale(1.04)}}
 .skb{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:8px;padding:10px;border:0;border-radius:14px;font:inherit;font-weight:800;font-size:16px;color:#fff;background:linear-gradient(#ff7a3a,#e8452e);box-shadow:0 3px 0 #9a1c1c}
-.skb.wolf{background:linear-gradient(#5a8ad8,#2a4a9a);box-shadow:0 3px 0 #0e1430}.skb.deer{background:linear-gradient(#e2343a,#a8141c);box-shadow:0 3px 0 #1f6a3a}.skb.shark{background:linear-gradient(#5a7090,#2a3a52);box-shadow:0 3px 0 #10141c}
+.skb.wolf{background:linear-gradient(#5a8ad8,#2a4a9a);box-shadow:0 3px 0 #0e1430}.skb.deer{background:linear-gradient(#e2343a,#a8141c);box-shadow:0 3px 0 #1f6a3a}.skb.shark{background:linear-gradient(#5a7090,#2a3a52);box-shadow:0 3px 0 #10141c}.skb.astral{background:linear-gradient(90deg,#26a6d8,#4b42b8);box-shadow:0 3px 0 #161448}
 .ppc{padding:10px 12px}
 .phd{display:flex;align-items:center;gap:6px;font-weight:800;font-size:16px}
 .pslots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}
@@ -783,7 +783,7 @@ function scene(sp,u){if(SCENE2[sp]){const [d,b]=SCENE2[sp](u).split('|');return 
  star:`${lin(u+'s',0,0,0,1,[[0,'#0e0e3a'],[1,'#3a2a7a']])}|<rect width="120" height="120" fill="url(#${u}s)"/><ellipse cx="40" cy="40" rx="40" ry="16" fill="#ff7ad9" opacity=".18" transform="rotate(-20 40 40)"/>${Array.from({length:22},(_,i)=>`<circle cx="${(i*37)%118+1}" cy="${(i*53)%90+2}" r="${i%4?.7:1.3}" fill="#fff"/>`).join('')}<circle cx="96" cy="24" r="9" fill="#ffb06a"/><ellipse cx="96" cy="24" rx="16" ry="4" fill="none" stroke="#ffe0b0" stroke-width="1.6" transform="rotate(-15 96 24)"/><ellipse cx="60" cy="116" rx="60" ry="12" fill="#2a2a5a"/>`}[sp]||'';const [d,b]=S.split('|');return {d,b}}
 function memoCard(m){const ph=/^和.+的合照$/.test(m.name);
  if(ph){const u=artId(),s=scene(m.species,u);
-  return `<div class="memo photo ${m.shiny?'shiny':''}"><div class="pf"><i class="tape"></i><svg viewBox="0 0 120 120" width="100%" style="display:block"><defs>${s.d}<clipPath id="${u}pc"><rect width="120" height="120"/></clipPath></defs><g clip-path="url(#${u}pc)">${s.b}<g transform="translate(6 4) scale(.9)">${petG(m.species,5,{shiny:m.shiny,mood:90,photo:1})}</g></g></svg><div class="cap">${esc(m.pet||'')}${m.shiny?' ✨':''}</div></div><div class="mn">${esc(m.name)}</div><div class="mu" style="font-size:10px">${m.date||''}</div></div>`}
+  return `<div class="memo photo ${m.shiny?'shiny':''}"><div class="pf"><i class="tape"></i><svg viewBox="0 0 120 120" width="100%" style="display:block"><defs>${s.d}<clipPath id="${u}pc"><rect width="120" height="120"/></clipPath></defs><g clip-path="url(#${u}pc)">${s.b}<g transform="translate(6 4) scale(.9)">${petG(m.species,5,{shiny:m.shiny,ver:m.ver,mood:90,photo:1})}</g></g></svg><div class="cap">${esc(m.pet||'')}${m.shiny?' ✨':''}</div></div><div class="mn">${esc(m.name)}</div><div class="mu" style="font-size:10px">${m.date||''}</div></div>`}
  return `<div class="memo ${m.shiny?'shiny':''}">${memoItem(m.species,m.shiny||/閃亮/.test(m.name),'100%')}<div class="plate">${esc(m.name)}</div><div class="mu" style="font-size:10px">${m.date||''}</div></div>`}
 const ART_CSS=`
 .bob{animation:bob 2.4s ease-in-out infinite}@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
@@ -1251,7 +1251,7 @@ function imgPet(sp,stage,o,u){const P=IMGPET[sp],C=PETPAL[sp][o.shiny?1:0],sh=!!
   aura=`<ellipse class="shhalo" cx="60" cy="${(y+S*.55).toFixed(1)}" rx="${(S*.55).toFixed(1)}" ry="${(S*.5).toFixed(1)}" fill="url(#${u}hl)"/>`+aura}
  if(o.sick)fx+=`<g transform="translate(${60+S*.18} ${y+S*.18})">${sickBits(C.o,0,0)}</g>`+`<g transform="translate(60 ${y+4})">${[0,1,2].map(i=>`<circle class="dizzy" style="animation-delay:${i*.4}s" cx="${(i-1)*9}" cy="0" r="2.6" fill="#ffd23f" stroke="${C.o}" stroke-width=".8"/>`).join('')}</g>`;
  else if(stage&&mood<30)fx+=`<g transform="translate(${60-S*.3} ${y+S*.12})"><path d="M-12 0 C-14 -8 -4 -12 0 -6 C4 -12 14 -8 12 0Z" fill="#b8c4d8" stroke="#6a7a90" stroke-width="1"/><path class="drip" d="M-6 4 v5 M0 4 v7 M6 4 v5" stroke="#6aa8e8" stroke-width="1.6" stroke-linecap="round"/></g>`;
- const href=P.dir+stage+(sh?'s':'')+'.webp?v='+P.v;
+ const href=petImgDir(P,stage,o.ver)+stage+(sh&&!P.vers?'s':'')+'.webp?v='+P.v;
  const img=`<image class="petimg" href="${href}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${S.toFixed(1)}" height="${S.toFixed(1)}" preserveAspectRatio="xMidYMax meet"/>`;
  const cls=stage===0?(o.wobble||o.crack?'wob':''):'bob';
  const shine=sh&&stage?`<mask id="${u}mk" maskUnits="userSpaceOnUse" x="0" y="0" width="120" height="120" style="mask-type:alpha">${img}</mask><g mask="url(#${u}mk)"><g class="shsw"><rect x="-30" y="-10" width="22" height="140" fill="url(#${u}sw)" transform="skewX(-18)"/></g></g>`:'';
@@ -1267,6 +1267,13 @@ MEMO_ART.honeydog=u=>`<path d="M-18 -8 Q0 -14 18 -8 L4 16 Q0 20 -4 16Z" fill="#e
 MEMO_GRAD.honeydog=[['#f2c890'],['#a8703c']];
 SCENE2.honeydog=u=>`${lin(u+'s',0,0,0,1,[[0,'#ffe6b0'],[1,'#fff8e8']])}|<rect width="120" height="120" fill="url(#${u}s)"/><circle cx="96" cy="24" r="10" fill="#ffd86a" opacity=".85"/><path d="M0 80 C30 70 70 82 120 72 V120 H0Z" fill="#c8e49a"/><path d="M0 94 C40 88 80 98 120 90 V120 H0Z" fill="#b0d880"/><g transform="translate(18 70)"><path d="M-7 0 Q-9 -10 0 -11 Q9 -10 7 0Z" fill="#e8a43c" stroke="#8a5a1c" stroke-width="1.4"/><rect x="-5" y="-14" width="10" height="4" rx="1.5" fill="#c47a2a"/><path d="M-3 -4 q3 3 6 0" stroke="#fff" stroke-width="1" fill="none" opacity=".6"/></g>${[[30,104,'#ffb0c0'],[50,110,'#fff'],[88,106,'#ffd86a'],[106,100,'#ffb0c0'],[70,100,'#fff']].map(([x,y,cl])=>`<g transform="translate(${x} ${y})"><circle r="2.6" fill="${cl}"/><circle r="1" fill="#e8a43c"/></g>`).join('')}`;
 SCENE2.sheep=u=>`${lin(u+'s',0,0,0,1,[[0,'#bfe2f6'],[1,'#fff6e0']])}|<rect width="120" height="120" fill="url(#${u}s)"/><g fill="#fff" opacity=".9"><ellipse cx="26" cy="24" rx="16" ry="7"/><ellipse cx="36" cy="18" rx="10" ry="7"/><ellipse cx="94" cy="34" rx="14" ry="6"/></g><path d="M0 78 C30 64 60 76 90 68 C104 64 114 66 120 68 V120 H0Z" fill="#b8dc8a"/><path d="M0 92 C40 84 80 96 120 86 V120 H0Z" fill="#9cd070"/><path d="M86 70 v-14 M86 60 h10 v10" stroke="#a07850" stroke-width="2" fill="none"/>${[[14,104,'#fff'],[30,112,'#ffd6e0'],[100,108,'#fff0a8'],[110,98,'#fff']].map(([x,y,c])=>`<circle cx="${x}" cy="${y}" r="2.4" fill="${c}"/>`).join('')}`;
+const petImgDir=(P,stage,ver)=>P.dir+(P.vers&&stage>0&&ver&&ver!=='0'?'v'+ver+'/':'');
+IMGPET.astral={dir:PETIMG_HOST+'astral/',v:1,vers:1,frames:{2:'f2',3:'f',4:'f4',5:'f5'},front:{2:1,3:1,4:1,5:1},fv:1};
+Object.assign(PETPAL,{astral:[{m:'#4ca2c8',l:'#e6f7ff',d:'#163a66',a:'#ffd86a',o:'#10284a',e:'#10284a',g:'#7ae8ff'},{m:'#b87ae0',l:'#f8ecff',d:'#5a2d88',a:'#ffd86a',o:'#381a5c',e:'#381a5c',g:'#f2a8ff'}]});
+PEMO.astral='🔮';PCOL.astral=['#4ca2c8','#e6f7ff','#163a66','#b87ae0','#5a2d88','#f8ecff'];
+MEMO_ART.astral=u=>`<ellipse cx="0" cy="15" rx="13" ry="4" fill="#e6eef8" stroke="#2a4a78" stroke-width="1.6"/><path d="M-11 14 Q-14 8 -8 10 Q-4 13 0 13 Q4 13 8 10 Q14 8 11 14Z" fill="#fff" stroke="#2a4a78" stroke-width="1.4"/><circle cx="0" cy="-1" r="14" fill="url(#${u}it)" stroke="#163a66" stroke-width="2"/><circle cx="0" cy="-1" r="10.5" fill="#7ae8ff" opacity=".35"/><path d="M0 -10 Q1.4 -2.4 9 -1 Q1.4 .4 0 8 Q-1.4 .4 -9 -1 Q-1.4 -2.4 0 -10Z" fill="#ffd86a" stroke="#fff8d0" stroke-width="1"/><circle cx="-5" cy="-7" r="2.2" fill="#fff" opacity=".75"/>`;
+MEMO_GRAD.astral=[['#6ad4f6'],['#163a66']];
+SCENE2.astral=u=>`${lin(u+'s',0,0,0,1,[[0,'#081434'],[.55,'#143466'],[1,'#1e5888']])}${lin(u+'a',0,0,1,0,[[0,'#6cf2ff',0],[.35,'#6cf2ff',.38],[.7,'#c698ff',.35],[1,'#c698ff',0]])}|<rect width="120" height="120" fill="url(#${u}s)"/><path d="M-6 34 C30 14 70 46 126 22 L126 42 C72 64 32 32 -6 52Z" fill="url(#${u}a)"/><g fill="#234c82" opacity=".75"><rect x="10" y="42" width="10" height="52" rx="2"/><rect x="8" y="39" width="14" height="4" rx="1"/><rect x="100" y="48" width="10" height="46" rx="2"/><rect x="98" y="45" width="14" height="4" rx="1"/></g><path d="M0 88 C32 80 76 92 120 84 V120 H0Z" fill="#1b4674"/><path d="M0 98 C44 92 82 102 120 94 V120 H0Z" fill="#14355a"/>${[[20,20,4,'#ffd86a'],[88,16,3.5,'#7ae8ff'],[56,26,3,'#fff'],[104,34,3,'#ffd86a'],[32,106,2.5,'#7ae8ff'],[92,108,2.8,'#ffd86a']].map(([x,y,r,c],i)=>spk(x,y,r,c,i*.3)).join('')}${[[16,72,2.2],[24,60,1.5],[96,74,2],[106,62,1.4]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#9eeeff" stroke-width=".9" opacity=".7"/>`).join('')}`;
 (function(){const c=document.createElement('style');c.textContent=ART_CSS2;document.head.appendChild(c)})();
 
 
@@ -1394,8 +1401,8 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 /* ===== 寵物工作室（2026/11/22）：大家自己設計像素寵物 =====
    畫格子或上傳圖片 → 自動轉成像素 → 預覽會動的樣子 → 小孩送給爸媽、爸媽上架 → 商店買得到
    格子字母：. 空白、o 外框、e 眼睛（會自動眨眼）、w 眼睛反光、1～8 自己挑的顏色 */
-const CP_VOICE=[['dog','狗狗'],['cat','貓咪'],['bunny','兔子'],['sheep','羊咩咩'],['deer','小鹿'],['mon','小怪獸'],['roar','恐龍吼'],['bubble','泡泡'],['robot','機器人'],['star','星星']];
-const CP_FXN={claw:'利爪抓',bite:'大口咬',ram:'頭槌',fireball:'火球',spark:'電花',water:'水彈',snowball:'雪球',woolball:'羊毛球',bell:'叮噹鈴',breath:'火焰吐息',bolt:'落雷',laser:'雷射光',blizzard:'暴風雪',countsheep:'數羊催眠',hellfire:'地獄火',storm:'雷暴風',missile:'飛彈齊射',giftrain:'禮物流星雨',rainbow:'彩虹棉花雲'};
+const CP_VOICE=[['dog','狗狗'],['cat','貓咪'],['bunny','兔子'],['sheep','羊咩咩'],['deer','小鹿'],['astral','星鈴'],['mon','小怪獸'],['roar','恐龍吼'],['bubble','泡泡'],['robot','機器人'],['star','星星']];
+const CP_FXN={claw:'利爪抓',bite:'大口咬',ram:'頭槌',fireball:'火球',spark:'電花',water:'水彈',snowball:'雪球',woolball:'羊毛球',bell:'叮噹鈴',starlamp:'星燈閃閃',aurorawave:'極光水刃',breath:'火焰吐息',bolt:'落雷',laser:'雷射光',blizzard:'暴風雪',countsheep:'數羊催眠',starbeam:'星圖光束',hellfire:'地獄火',storm:'雷暴風',missile:'飛彈齊射',giftrain:'禮物流星雨',rainbow:'彩虹棉花雲',galaxytide:'銀河海皇破'};
 const CP_STG=['寶寶','幼年','少年','成年'],CP_SKST=['幼年','少年','成年','完全體'],CP_KEYS=['o','e','w','1','2','3','4','5','6','7','8'],CP_KN={o:'外框',e:'眼睛',w:'反光'};
 const CP_DEFPAL={o:'#3a2a2a',e:'#1e1a2e',w:'#ffffff','1':'#ff9a3c','2':'#ffd36a','3':'#e0602a','4':'#ffffff','5':'#6ad0ff','6':'#2a7ad0','7':'#a0e070','8':'#ff7ab0'};
 const NL=String.fromCharCode(10);
@@ -2232,7 +2239,7 @@ async function gmEnd(g,lv,c,w,t,line){if(!GM||GM.done)return;GM.done=true;GM.liv
    <button class="go wide" onclick="${AR?`arcStart('${g}')`:`gmStart('${g}',${lv})`}">再玩一次</button>${AR?'':`<button class="go wide" style="background:#9a8670;box-shadow:0 4px 0 #6f5f4f" onclick="gmLevels('${g}')">${g==='battle'?'換寵物或難度':'換等級'}</button>`}<button class="go wide" style="background:#4d8de6;box-shadow:0 4px 0 #2f6ab8" onclick="go('play')">回遊樂區</button></div>`;
   if(r&&(r.coins||r.exp||r.weekBest||r.newStars))loadGame()}
 // ===== 寵物競技場：自己的寵物（成長中＋動物園）上場，答數學題放技能打 10 關海底怪獸 =====
-const BT_FX={claw:['🐾','slash'],bite:['🦷','chomp'],ram:['💥','bounce'],fireball:['🔥','fire'],spark:['⚡','zap'],water:['💧','water'],snowball:['❄️','snow'],woolball:['☁️','bubble'],bell:['🔔','bell'],breath:['🔥','fire'],bolt:['⚡','thunder'],laser:['🔆','laser'],blizzard:['🌨️','snow'],countsheep:['💤','bubble'],hellfire:['☄️','boom'],storm:['🌩️','thunder'],missile:['🚀','boom'],giftrain:['🎁','bell'],rainbow:['🌈','pill']};
+const BT_FX={claw:['🐾','slash'],bite:['🦷','chomp'],ram:['💥','bounce'],fireball:['🔥','fire'],spark:['⚡','zap'],water:['💧','water'],snowball:['❄️','snow'],woolball:['☁️','bubble'],bell:['🔔','bell'],starlamp:['🌟','pill'],aurorawave:['🌊','water'],breath:['🔥','fire'],bolt:['⚡','thunder'],laser:['🔆','laser'],blizzard:['🌨️','snow'],countsheep:['💤','bubble'],starbeam:['✨','laser'],hellfire:['☄️','boom'],storm:['🌩️','thunder'],missile:['🚀','boom'],giftrain:['🎁','bell'],rainbow:['🌈','pill'],galaxytide:['🌌','thunder']};
 // 沒有技能資料的寵物：[招式, 圖案, 音效]×4
 const BT_DEF={star:[['星星撞擊','⭐','bounce'],['星光彈','✨','pill'],['流星雨','🌠','boom'],['銀河龍吼','🌌','thunder']],
  sheep:[['頭槌','💥','bounce'],['毛球彈','☁️','bubble'],['數羊催眠','💤','bubble'],['彩虹棉花糖','🌈','pill']],
@@ -2260,7 +2267,7 @@ function btIntro(){if(GM)GM.dead=true;GM=null;const L=btPets(),x=GI(),b=x.best.b
   if(!ok.find(p=>p.id===BT.pid))BT.pid=ok[0]&&ok[0].id;
   $('#pg-gm').innerHTML=`${backBtn()}<div class="sign"><h3>⚔️ 寵物競技場</h3></div>
   <div class="card"><div class="mu">帶你的寵物去打 10 關海底怪獸！每回合答一題數學：<b>答對</b>寵物放技能攻擊，<b>答錯或太慢</b>就換怪獸打你。連續答對招式會升級，寵物越大能學越強的招式。今天還有 <b class="gold">${x.left.battle==null?1:x.left.battle}</b> 場有獎勵。</div></div>
-  <div class="card"><h3>1️⃣ 選一隻寵物上場</h3>${ok.length?`<div class="btpk">${L.map(p=>{const on=p.id===BT.pid,eg=!p.stage;return `<button class="btpc${on?' on':''}${eg?' egg':''}" ${eg?'disabled':''} onclick="BT.pid='${p.id}';try{localStorage.setItem('btPet','${p.id}')}catch(e){}btIntro()">${petSvg(p.species,p.stage,{shiny:p.shiny},62)}<b>${esc(p.name)}</b><small>${eg?'🥚 還是蛋':p.zoo?'🏞️ 動物園':BT_STG[p.stage]}</small></button>`}).join('')}</div>
+  <div class="card"><h3>1️⃣ 選一隻寵物上場</h3>${ok.length?`<div class="btpk">${L.map(p=>{const on=p.id===BT.pid,eg=!p.stage;return `<button class="btpc${on?' on':''}${eg?' egg':''}" ${eg?'disabled':''} onclick="BT.pid='${p.id}';try{localStorage.setItem('btPet','${p.id}')}catch(e){}btIntro()">${petSvg(p.species,p.stage,{shiny:p.shiny,ver:p.ver},62)}<b>${esc(p.name)}</b><small>${eg?'🥚 還是蛋':p.zoo?'🏞️ 動物園':BT_STG[p.stage]}</small></button>`}).join('')}</div>
    ${(()=>{const p=ok.find(q=>q.id===BT.pid);if(!p)return '';const S=btSkills(p),m=btMaxT(p);return `<div class="btsk">${S.map((s,i)=>`<span class="${i<m?'':'lock'}">${s[1]} ${s[0]}${i<m?'':' 🔒'}</span>`).join('')}</div><div class="mu" style="font-size:12px">連續答對 2、4、6 題會升級到下一招${m<4?'；🔒 的招式要寵物長大才會':''}</div>`})()}`
    :'<div class="empty">還沒有可以上場的寵物，先去「寵物」領養一隻，孵出來就能來打怪獸！</div>'}</div>
   ${ok.length?`<div class="card"><h3>2️⃣ 選題目難度開打</h3></div><div class="mlv">${GLV.battle.map((l,i)=>`<button class="mlb" onclick="btStart(${i+1})"><b>Lv${i+1} ${starRow(starOf('battle',i+1))}</b><span>${l[0]}</span><small>${l[1]}${b[i+1]?'・最佳 '+(b[i+1]>=10?'全破 🏆':'第 '+b[i+1]+' 關'):''}</small></button>`).join('')}</div>`:''}`;
@@ -2279,7 +2286,7 @@ function btStart(lv){const p=btPets().find(x=>x.id===BT.pid&&x.stage>0);if(!p)re
 function btEnemy(){const M=GM,E=BT_EN[M.st];M.e={ic:E[0],n:E[1],hp:E[2],max:E[2],atk:E[3]};
   $('#pg-gm').innerHTML=`<div class="ahud"><button onclick="gmQuit()">‹ 離開</button><span>⚔️ 第 <b>${M.st+1}</b> 關 / 10</span><span id="btCb">🔥 連對 ${M.cb}</span></div>
   <div class="btar" id="btAr"><div class="bten"><div class="btbox"><b>${M.st===9?'👑 ':''}${E[1]}</b><div class="hp"><i id="btEh" style="width:100%"></i></div><small id="btEt">HP ${E[2]} / ${E[2]}</small></div><div class="btem" id="btE">${E[0]}</div></div>
-   <div class="btme"><div class="btpet" id="btP">${petSvg(M.p.species,M.p.stage,{shiny:M.p.shiny},120)}</div><div class="btbox"><b>${esc(M.p.name)}</b><div class="hp"><i id="btMh" class="me" style="width:${M.hp/M.hpMax*100}%"></i></div><small id="btMt">HP ${M.hp} / ${M.hpMax}</small></div></div></div>
+   <div class="btme"><div class="btpet" id="btP">${petSvg(M.p.species,M.p.stage,{shiny:M.p.shiny,ver:M.p.ver},120)}</div><div class="btbox"><b>${esc(M.p.name)}</b><div class="hp"><i id="btMh" class="me" style="width:${M.hp/M.hpMax*100}%"></i></div><small id="btMt">HP ${M.hp} / ${M.hpMax}</small></div></div></div>
   <div class="card btq"><div class="row"><span id="btSk"></span><span id="btTm" class="red"></span></div><div class="btbar"><i id="btTb"></i></div><div class="btqq" id="btQ"></div><div class="btans" id="btA"></div></div>`;
   const ban=document.createElement('div');ban.className='btban';ban.innerHTML=M.st===9?`⚠️ BOSS ⚠️<br><span>${E[0]} ${E[1]} 出現了！</span>`:`第 ${M.st+1} 關<br><span>${E[0]} ${E[1]}</span>`;$('#btAr').appendChild(ban);sfx(M.st===9?'thunder':'start');
   setTimeout(()=>{ban.remove();if(GM===M&&!M.done)btNext()},1300)}
@@ -2656,7 +2663,7 @@ function wdBack(k){const M=GM;if(!M||M.lock||M.slots[k]==null)return;M.tiles[M.s
 function petMini(v){const L=(PET&&PET.list)||[];if(!v)return `<div class="card" onclick="go('pet')" style="cursor:pointer;display:flex;align-items:center;gap:10px">${petSvg('sheep',0,{},56)}<div style="flex:1"><b>還沒有寵物</b><div class="mu">去領養一顆蛋，把牠養大吧！${PET&&PET.zoo&&PET.zoo.length?'<br>🏞️ 動物園裡有 '+PET.zoo.length+' 隻老朋友':''}</div></div><span class="mu">›</span></div>`;
   const wv=x=>x.ready?'💝 長大了，帶牠去動物園':x.sick?'🤒 生病了！':x.poops>=2?'💩 要清大便了':x.full<30?'🍙 肚子餓了':x.mood<30?'😢 想要玩':'';
   const bad=L.find(x=>wv(x)),show=bad||v,warn=wv(show);
-  return `<div class="card" onclick="${bad?`petPick('${bad.id}');`:''}go('pet')" style="cursor:pointer;display:flex;align-items:center;gap:10px">${petSvg(show.species,show.stage,{shiny:show.shiny,sick:show.sick,mood:show.mood,crack:show.stage===0&&show.hatchIn<3},60)}<div style="flex:1"><b>${esc(show.name)}</b> <span class="mu">${show.typeName}・${show.stageName}</span>${warn?`<div style="color:#e5484d;font-size:14px">${warn}</div>`:`<div class="mu">${show.stage?'精神很好！':'還要 '+Math.ceil(show.hatchIn)+' 小時孵化'}${L.length>1?'・一共養了 '+L.length+' 隻':''}</div>`}</div><span class="mu">去照顧 ›</span></div>`}
+  return `<div class="card" onclick="${bad?`petPick('${bad.id}');`:''}go('pet')" style="cursor:pointer;display:flex;align-items:center;gap:10px">${petSvg(show.species,show.stage,{shiny:show.shiny,ver:show.ver,sick:show.sick,mood:show.mood,crack:show.stage===0&&show.hatchIn<3},60)}<div style="flex:1"><b>${esc(show.name)}</b> <span class="mu">${show.typeName}・${show.stageName}</span>${warn?`<div style="color:#e5484d;font-size:14px">${warn}</div>`:`<div class="mu">${show.stage?'精神很好！':'還要 '+Math.ceil(show.hatchIn)+' 小時孵化'}${L.length>1?'・一共養了 '+L.length+' 隻':''}</div>`}</div><span class="mu">去照顧 ›</span></div>`}
 /* 多隻寵物：PET.list 是正在養的、PET.now 是現在選的那隻（照顧按鈕、舞台都看 PET.now） */
 function cpRegHook(k,T){PSND[k]=T.art.say&&T.art.say.length?T.art.say:['嗷～'];PVK[k]=T.art.voice||'mon'}
 function studioClosed(){if(typeof loadGame==='function')loadGame()}
@@ -2665,7 +2672,7 @@ function petPick(id){if(!PET||!PET.list)return;const f=PET.list.find(x=>x.id===i
 function petSlotsHtml(){const L=PET.list||[],S=PET.slots||1,SP=PET.slotPrice||[0,200,400];let h='';
   for(let i=0;i<SP.length;i++){
     if(i<L.length){const x=L[i],on=PET.now&&x.id===PET.now.id,al=x.ready||x.sick||x.poops>=2||(x.stage&&(x.full<30||x.mood<30));
-      h+=`<button class="pslot ${on?'on':''}" onclick="petPick('${x.id}')">${al?'<i class="pdot"></i>':''}${petSvg(x.species,x.stage,{shiny:x.shiny,sick:x.sick,mood:x.mood,poops:0},34)}<span>${esc(x.name)}</span></button>`}
+      h+=`<button class="pslot ${on?'on':''}" onclick="petPick('${x.id}')">${al?'<i class="pdot"></i>':''}${petSvg(x.species,x.stage,{shiny:x.shiny,ver:x.ver,sick:x.sick,mood:x.mood,poops:0},34)}<span>${esc(x.name)}</span></button>`}
     else if(i<S)h+=`<button class="pslot empty" onclick="petShopGo()"><b>🥚</b><span>空位</span></button>`;
     else h+=`<button class="pslot lock" onclick="petUnlockBox()"><b>🔒</b><span>${i===S?'🪙'+SP[i]:'第 '+(i+1)+' 格'}</span></button>`}
   return `<div class="card ppc"><div class="phd">🏡 我的寵物 <span class="mu">${L.length}/${S}</span></div><div class="pslots">${h}</div></div>`}
@@ -2677,7 +2684,7 @@ async function petUnlockBox(){const S=PET.slots||1,SP=PET.slotPrice||[0,200,400]
   const r=await run(null,'petUnlock');if(r){petSet(r.pet);if(G.me&&r.coins!=null){G.me.coins=r.coins;drawHud()}PB.key='';drawPet();toast(r.msg)}}
 function petOpenAt(T){return T.from?new Date(T.from+'T00:00:00+08:00').getTime():0}
 function petLeft(T){const ms=petOpenAt(T)-Date.now();if(ms<=0)return '';const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5);return d?d+' 天 '+h+' 小時':h?h+' 小時':Math.ceil(ms/6e4)+' 分鐘'}
-function petPeek(k){const T=PET.types[k];if(T.secret)return ask(`<div style="text-align:center"><div style="font-size:12px;color:#c0262e;font-weight:800">🎄 ${esc(T.kind)}</div><h3>${T.name}</h3>${petSvg(k,0,{},110)}<div style="margin-top:6px">長大會變成什麼樣子，是<b>秘密</b> 🎁<br>孵出來才知道喔！</div>${petLeft(T)?`<div class="mu" style="margin-top:6px">${+T.from.slice(5,7)}/${+T.from.slice(8)} 開賣・還有 ${petLeft(T)}</div>`:''}</div>`,null,'好');ask(`<div style="text-align:center"><h3>${T.name}</h3><div style="display:flex;justify-content:center;align-items:flex-end;gap:6px">${petSvg(k,0,{},80)}<span style="font-size:22px">➜</span>${petSvg(k,3,{photo:1},96)}<span style="font-size:22px">➜</span>${petSvg(k,5,{photo:1},120)}</div><div class="mu" style="margin-top:6px">蛋 ➜ 少年 ➜ 完全體</div></div>`,null,'好')}
+function petPeek(k){const T=PET.types[k];if(T.secret)return ask(`<div style="text-align:center"><div style="font-size:12px;color:#c0262e;font-weight:800">${T.kind.indexOf('聖誕')>=0?'🎄':'🎆'} ${esc(T.kind)}</div><h3>${T.name}</h3>${petSvg(k,0,{},110)}<div style="margin-top:6px">長大會變成什麼樣子，是<b>秘密</b> 🎁<br>孵出來才知道喔！</div>${petLeft(T)?`<div class="mu" style="margin-top:6px">${+T.from.slice(5,7)}/${+T.from.slice(8)} 開賣・還有 ${petLeft(T)}</div>`:''}</div>`,null,'好');ask(`<div style="text-align:center"><h3>${T.name}</h3><div style="display:flex;justify-content:center;align-items:flex-end;gap:6px">${petSvg(k,0,{},80)}<span style="font-size:22px">➜</span>${petSvg(k,3,{photo:1},96)}<span style="font-size:22px">➜</span>${petSvg(k,5,{photo:1},120)}</div><div class="mu" style="margin-top:6px">蛋 ➜ 少年 ➜ 完全體</div></div>`,null,'好')}
 function petShopHtml(){return petShopHtml0()+`<div class="card ppc" onclick="studioOpen()" style="cursor:pointer;display:flex;align-items:center;gap:10px;background:linear-gradient(90deg,#ffe9f3,#fff)"><div style="font-size:32px">🎨</div><div style="flex:1"><b>寵物工作室</b><div class="mu">自己設計一隻寵物，爸媽上架後大家都能養！</div></div><span class="mu">›</span></div>`}
 function petShopHtml0(){const TY=PET.types,c=(G.me||{}).coins||0,L=PET.list||[],full=L.length>=(PET.slots||1),open=PET.shopOpen!=null?PET.shopOpen:!L.length;
   const ks=Object.keys(TY).filter(k=>!TY[k].retired).sort((a,b)=>(TY[b].from?1:0)-(TY[a].from?1:0)||TY[a].price-TY[b].price);
@@ -2702,7 +2709,7 @@ function drawPet(){const el=$('#pg-pet');if(!PET){el.innerHTML='<div class="card
 function petPanel(){const v=PET.now,AC=PET.acts,c=(G.me||{}).coins||0,P=$('#petPanel');if(!P)return;
   const mo=$('#petMore');if(mo)mo.innerHTML=petSlotsHtml()+petShopHtml()+petZooEntry();
   const cap=$('#petCap');if(cap)cap.innerHTML=v.stage===0?'還要 <b>'+Math.ceil(v.hatchIn)+'</b> 小時孵化，點蛋摸摸牠':v.ready?'':'第 '+(v.ageDays+1)+' 天・還有 '+v.daysLeft+' 天長大・點牠可以摸摸';
-  const sk=$('#petSkill');if(sk)sk.innerHTML=v.skill&&!v.ready?`<button class="skb ${v.species==='pxwolf'?'wolf':v.species==='pxshark'?'shark':v.species==='pxdeer'?'deer':''}" onclick="petSkill()">⚔️ ${v.skill.n} <small>威力 ${v.skill.p}</small></button>`:'';
+  const sk=$('#petSkill');if(sk)sk.innerHTML=v.skill&&!v.ready?`<button class="skb ${v.species==='pxwolf'?'wolf':v.species==='pxshark'?'shark':v.species==='pxdeer'?'deer':v.species==='astral'?'astral':''}" onclick="petSkill()">⚔️ ${v.skill.n} <small>威力 ${v.skill.p}</small></button>`:'';
   const full={feed:v.full>=95&&'吃飽了',snack:v.full>=95&&'吃飽了',play:v.mood>=95&&'很開心',bath:v.clean>=95&&'很乾淨',poop:!v.poops&&'沒有大便',doctor:!v.sick&&'很健康'};
   const btn=(a,ic)=>{const A=AC[a],why=full[a]||(A[1]>0&&c<A[1]&&'金幣不夠');return `<button class="go" style="padding:8px 4px" ${why?'disabled':''} onclick="petDo('${a}')"><div style="font-size:22px">${ic}</div>${A[0]}<div style="font-size:11px;opacity:.9">${why||(A[1]?A[1]+' 🪙':'免費')}</div></button>`};
   P.innerHTML=v.ready?`<div class="card" style="text-align:center"><div style="font-size:16px"><b>${esc(v.name)}</b> 已經完全長大了！<br>牠要搬進島上動物園了，以後隨時可以去看牠。</div><button class="go wide" onclick="petByeBox()">🏞️ 送 ${esc(v.name)} 去動物園</button></div>`:v.stage===0?'':`
@@ -2736,9 +2743,9 @@ function petTap(){const v=PET&&PET.now;if(!v)return;if(!v.stage){pbEgg();return}
 /* ===== 寵物舞台：走路、叫聲、抓癢… ===== */
 const PB={key:'',x:0,dir:1,seq:0,t:null};
 let PSOUND=true;try{PSOUND=localStorage.getItem('petSound')!=='0'}catch(e){}
-const PSND={honeydog:['汪！','汪汪～','嗚嗚？'],shiba:['汪！','汪汪～','嗚～？'],corgi:['汪！','汪汪！','嗚嗚～'],kitty:['喵～','喵嗚？','呼嚕呼嚕～'],bunny:['噗噗～','啾？','咕咕～'],sheep:['咩～','咩咩！','咩？'],fire:['呼嚕！','嘎嘎～','噗咻！'],water:['啵啵～','咕嚕？','啵！'],leaf:['沙沙～','咕咕？','啾啾～'],star:['啾啦～','啾啾！','嗶嚕？'],dino:['嗷嗚！','吼吼～','嘎？'],narwhal:['噗咻～','嗚～','啵啵！'],pxdragon:['吼！','吼吼～','嘎嗚！'],pxwolf:['嗷嗚～','嗚汪！','呼～'],pxshark:['嗶嗶！','嗶嗚？','滋滋～'],pxdeer:['呦～','叮噹！','呦呦♪']};
-const PVOX={dog:{w:'square',a:620,b:420,d:.09,n:2,g:.07},cat:{w:'sine',a:520,b:880,c:560,d:.5,g:.12},bunny:{w:'sine',a:900,b:1300,d:.07,n:3,g:.08},sheep:{w:'triangle',a:440,b:400,c:380,d:.6,v:16,g:.14},mon:{w:'triangle',a:320,b:760,d:.18,n:2,g:.12},bubble:{w:'sine',a:300,b:1200,d:.12,n:3,g:.1},roar:{w:'sawtooth',a:190,b:90,d:.45,v:25,g:.07},robot:{w:'square',a:980,b:960,d:.06,n:3,g:.05},star:{w:'sine',a:880,b:1760,d:.25,n:2,g:.09},deer:{w:'sine',a:720,b:1080,d:.16,n:2,g:.1}};
-const PVK={honeydog:'dog',shiba:'dog',corgi:'dog',pxwolf:'dog',kitty:'cat',bunny:'bunny',sheep:'sheep',fire:'mon',leaf:'mon',dino:'roar',pxdragon:'roar',water:'bubble',narwhal:'bubble',pxshark:'robot',star:'star',pxdeer:'deer'};
+const PSND={honeydog:['汪！','汪汪～','嗚嗚？'],astral:['啵嚕♪','星光閃閃～','咕嚕啾✨'],shiba:['汪！','汪汪～','嗚～？'],corgi:['汪！','汪汪！','嗚嗚～'],kitty:['喵～','喵嗚？','呼嚕呼嚕～'],bunny:['噗噗～','啾？','咕咕～'],sheep:['咩～','咩咩！','咩？'],fire:['呼嚕！','嘎嘎～','噗咻！'],water:['啵啵～','咕嚕？','啵！'],leaf:['沙沙～','咕咕？','啾啾～'],star:['啾啦～','啾啾！','嗶嚕？'],dino:['嗷嗚！','吼吼～','嘎？'],narwhal:['噗咻～','嗚～','啵啵！'],pxdragon:['吼！','吼吼～','嘎嗚！'],pxwolf:['嗷嗚～','嗚汪！','呼～'],pxshark:['嗶嗶！','嗶嗚？','滋滋～'],pxdeer:['呦～','叮噹！','呦呦♪']};
+const PVOX={dog:{w:'square',a:620,b:420,d:.09,n:2,g:.07},cat:{w:'sine',a:520,b:880,c:560,d:.5,g:.12},bunny:{w:'sine',a:900,b:1300,d:.07,n:3,g:.08},sheep:{w:'triangle',a:440,b:400,c:380,d:.6,v:16,g:.14},mon:{w:'triangle',a:320,b:760,d:.18,n:2,g:.12},bubble:{w:'sine',a:300,b:1200,d:.12,n:3,g:.1},roar:{w:'sawtooth',a:190,b:90,d:.45,v:25,g:.07},robot:{w:'square',a:980,b:960,d:.06,n:3,g:.05},star:{w:'sine',a:880,b:1760,d:.25,n:2,g:.09},deer:{w:'sine',a:720,b:1080,d:.16,n:2,g:.1},astral:{w:'sine',a:780,b:1320,c:1040,d:.26,n:2,g:.1}};
+const PVK={honeydog:'dog',astral:'astral',shiba:'dog',corgi:'dog',pxwolf:'dog',kitty:'cat',bunny:'bunny',sheep:'sheep',fire:'mon',leaf:'mon',dino:'roar',pxdragon:'roar',water:'bubble',narwhal:'bubble',pxshark:'robot',star:'star',pxdeer:'deer'};
 let PAC=null;
 /* 音效總開關：音量放大＋壓縮器（大聲但不爆音）；iPhone 靜音模式下也能出聲（audioSession＝playback，舊版用一段無聲音檔切換） */
 function pacInit(){if(PAC)return PAC;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
@@ -2813,7 +2820,7 @@ function pbFace(d,now){PB.dir=d;const f=$('#petF'),fc=PFACE[PET&&PET.now&&PET.no
   if(pbFront()){PB.turn=1;pbImg('front');setTimeout(()=>{f.classList.toggle('l',flip);PB.turn=0;pbImg(PB.cur||'stand')},180);return}
   f.classList.toggle('l',flip);const t=$('#petT');if(t){t.classList.remove('turn');void t.offsetWidth;t.classList.add('turn')}}
 /* 圖片寵物的動作圖：有畫的階段會換圖（走路兩張輪流），沒畫的就只用位移、翻面、壓扁拉長 */
-const PFACE={sheep:-1,honeydog:-1,narwhal:-1,pxshark:-1};
+const PFACE={sheep:-1,honeydog:-1,astral:-1,narwhal:-1,pxshark:-1};
 const PFR={tumble:'blink',walk:'walk',run:'walk',hop:'jump',dance:'jump',eat:'eat',sniff:'eat',sleep:'sleep',scratch:'scratch',yawn:'blink',squish:'blink'};
 function pbFr(){const v=PET&&PET.now,P=v&&IMGPET[v.species];return P&&P.frames&&P.frames[v.stage]?P:null}
 /* 程式畫的寵物（像素三隻、星星龍）：換姿勢時重畫寵物 */
@@ -2821,9 +2828,9 @@ const PPOSE={pxdragon:1,pxwolf:1,pxshark:1,pxdeer:1,star:1};
 /* 多格動畫（目前沒有寵物使用，保留機制）：動作名 → [姿勢們, 每格毫秒, 只播一次] ；'' 是站著 */
 const PXSEQ={};
 function pbPose(){const v=PET&&PET.now;return !!(v&&v.stage&&PPOSE[v.species])}
-function petOpt(v,pose){return {shiny:v.shiny,sick:v.sick,mood:v.mood,poops:0,crack:v.stage===0&&v.hatchIn<3,wobble:v.stage===0,pose:pose||''}}
+function petOpt(v,pose){return {shiny:v.shiny,ver:v.ver,sick:v.sick,mood:v.mood,poops:0,crack:v.stage===0&&v.hatchIn<3,wobble:v.stage===0,pose:pose||''}}
 function pbImg(n){if(pbPose()){const a=$('#petA'),p=n==='stand'?'':n;if(a&&PB.pose!==p){PB.pose=p;a.innerHTML=petSvg(PET.now.species,PET.now.stage,petOpt(PET.now,p),170)}return}
-  const P=pbFr(),ims=$$('#petA .petimg');if(!P||!ims.length)return;if(n!=='front')PB.cur=n;if(PB.turn&&n!=='front')return;ims.forEach(im=>im.setAttribute('href',P.dir+P.frames[PET.now.stage]+'/'+n+(PET.now.shiny?'s':'')+'.webp?v='+P.fv))}   /* 閃亮版的亮光遮罩也用同一張圖，一起換 */
+  const P=pbFr(),ims=$$('#petA .petimg');if(!P||!ims.length)return;if(n!=='front')PB.cur=n;if(PB.turn&&n!=='front')return;ims.forEach(im=>im.setAttribute('href',petImgDir(P,PET.now.stage,PET.now.ver)+P.frames[PET.now.stage]+'/'+n+(PET.now.shiny&&!P.vers?'s':'')+'.webp?v='+P.fv))}   /* 閃亮版的亮光遮罩也用同一張圖，一起換 */
 let pbWI;function pbCls(c){const a=$('#petA');if(!a)return;const F=pbFr()||pbPose();a.className='pa '+c+(F?' fr':'');clearInterval(pbWI);if(!F)return;
   const Q=pbPose()&&PXSEQ[PET.now.species],q=Q&&Q[c];if(q){const fr=q[0];let k=0;pbImg(fr[0]||'stand');pbWI=setInterval(()=>{k++;if(q[2]&&k>=fr.length)return clearInterval(pbWI);pbImg(fr[k%fr.length]||'stand')},q[1]);return}
   if(c==='walk'||c==='run'){let k=0;pbImg('walk1');pbWI=setInterval(()=>pbImg((k++%2)?'walk1':'walk2'),c==='run'?150:230)}else pbImg(c==='squish'?(pbFront()?'front2':pbPose()?'happy':'blink'):PFR[c]||'stand')}
@@ -2835,7 +2842,7 @@ async function pbAct(c,ms,id){const a=$('#petA');if(!a)return;pbCls(c);await pbS
 let pbBT;function pbSay(t,ms){const b=$('#petBub');if(!b)return;b.textContent=t;b.classList.toggle('lft',PB.x>0);b.classList.add('on');clearTimeout(pbBT);pbBT=setTimeout(()=>b.classList.remove('on'),ms||1400)}
 function pfx(t,x,y,c,ms){const L=$('#petFx');if(!L)return null;const e=document.createElement('div');e.className='pfx '+(c||'');e.textContent=t;e.style.left=`calc(50% + ${Math.round(x)}px)`;e.style.bottom=Math.round(y)+'px';L.appendChild(e);if(ms)setTimeout(()=>e.remove(),ms);return e}
 function pbHearts(n,ic){for(let i=0;i<n;i++)setTimeout(()=>pfx(ic||'💗',PB.x+Math.random()*90-45,95+Math.random()*40,'up',1300),i*170)}
-function petStart(v){clearTimeout(PB.t);PB.seq++;PB.x=0;PB.turn=0;PB.pose='';pbFace(PFACE[v.species]||1,1);const F=pbFr();if(F)['stand','blink','walk1','walk2','eat','sleep','jump','scratch'].concat(pbFront()?['front','front2']:[]).forEach(n=>{const i=new Image();i.src=F.dir+F.frames[v.stage]+'/'+n+(v.shiny?'s':'')+'.webp?v='+F.fv});pbBase();
+function petStart(v){clearTimeout(PB.t);PB.seq++;PB.x=0;PB.turn=0;PB.pose='';pbFace(PFACE[v.species]||1,1);const F=pbFr();if(F)['stand','blink','walk1','walk2','eat','sleep','jump','scratch'].concat(pbFront()?['front','front2']:[]).forEach(n=>{const i=new Image();i.src=petImgDir(F,v.stage,v.ver)+F.frames[v.stage]+'/'+n+(v.shiny&&!F.vers?'s':'')+'.webp?v='+F.fv});pbBase();
   /* 長大了：跟上次看到的階段比，變大就慶祝一下 */
   let seen=null;try{seen=localStorage.getItem('petSeen'+v.id)}catch(e){}
   try{localStorage.setItem('petSeen'+v.id,v.stage)}catch(e){}
@@ -2879,9 +2886,9 @@ async function petPlay(a){const v=PET.now;if(!$('#petA'))return;clearTimeout(PB.
   else if(a==='poop'){pfx('🧹',0,0,'sweep',1500);sfx('sweep');await pbSleep(700);pbPoo();pbHearts(3,'✨');await pbAct('hop',1400,id)}
   else if(a==='doctor'){pfx('💊',PB.x,150,'drop',800);await pbSleep(700);sfx('pill');await pbAct('shiver',800,id);pbSay('好多了！',1400);pbHearts(3,'✨');await pbAct('hop',1400,id)}
   }finally{if(id===PB.seq){pbBase();PB.t=setTimeout(pbIdle,2200)}}}
-async function petByeBox(){const v=PET.now;if(!await ask(`<div style="text-align:center">${petSvg(v.species,v.stage,{shiny:v.shiny,mood:90},120)}<h3>送 ${esc(v.name)} 去島上動物園</h3>謝謝你這 10 天的照顧！<br>${esc(v.name)} 會搬進動物園，以後隨時可以去看牠，還會留下紀念品給你。</div>`,'送牠去動物園','再看一下'))return;
+async function petByeBox(){const v=PET.now;if(!await ask(`<div style="text-align:center">${petSvg(v.species,v.stage,{shiny:v.shiny,ver:v.ver,mood:90},120)}<h3>送 ${esc(v.name)} 去島上動物園</h3>謝謝你這 10 天的照顧！<br>${esc(v.name)} 會搬進動物園，以後隨時可以去看牠，還會留下紀念品給你。</div>`,'送牠去動物園','再看一下'))return;
   const r=await run(null,'petBye',{id:v.id});if(!r)return;
-  await ask(`<div style="text-align:center"><div style="font-size:40px">🏞️</div><h3>${esc(r.msg)}</h3>你得到了：<div class="mgrid" style="margin-top:8px">${r.memos.map(m=>memoCard({name:m,species:r.species,shiny:/閃亮/.test(m)||(/合照/.test(m)&&r.shiny)})).join('')}</div><div class="mu" style="margin-top:6px">紀念品放在「我的 → 徽章」的紀念品櫃</div></div>`,null,'好');
+  await ask(`<div style="text-align:center"><div style="font-size:40px">🏞️</div><h3>${esc(r.msg)}</h3>你得到了：<div class="mgrid" style="margin-top:8px">${r.memos.map(m=>memoCard({name:m,species:r.species,ver:r.ver,shiny:/閃亮/.test(m)||(/合照/.test(m)&&r.shiny)})).join('')}</div><div class="mu" style="margin-top:6px">紀念品放在「我的 → 徽章」的紀念品櫃</div></div>`,null,'好');
   if(r.pet)petSet(r.pet);PB.key='';drawPet();loadGame()}
 /* ===== 島上動物園：養大的寵物住在這裡，不用照顧，可以摸摸 ===== */
 const ZOO={t:null,a:[]};
@@ -2902,7 +2909,7 @@ function drawZoo(){const el=$('#pg-pet'),Z=PET.zoo||[];clearInterval(ZOO.t);cons
   <div class="card mu">${Z.length?'這些都是你親手養大的寵物！牠們在這裡不用照顧，點一下可以摸摸牠們。':'還沒有寵物住進來。把寵物養到第 10 天，就可以送牠來動物園。'}</div>
   ${Z.length?`<div class="card"><b>📖 入住紀錄</b>${Z.slice().reverse().map(z=>`<div class="mu" style="display:flex;justify-content:space-between;margin-top:4px"><span>${esc(z.name)}（${(PET.types[z.species]||{}).name||''}${z.shiny?'・✨閃亮':''}）</span><span>${z.date||''}</span></div>`).join('')}</div>`:''}`;
   const wrap=$('#zoowrap'),box=$('#zoo');if(!box)return;const VW=wrap.clientWidth||340,per=Math.ceil(Z.length/lanes)||1,W=Math.max(VW,per*140+40);
-  box.style.width=W+'px';box.innerHTML=zooBg(W,H)+Z.map((z,i)=>`<div class="zan" id="za${i}" onclick="zooTap(${i})"><div class="zbub" id="zb${i}"></div><div class="zf" id="zf${i}"><div class="za" id="zz${i}">${petSvg(z.species,5,{shiny:z.shiny,mood:90,poops:0,photo:1},AW)}</div></div><div class="zname">${esc(z.name)}</div></div>`).join('');
+  box.style.width=W+'px';box.innerHTML=zooBg(W,H)+Z.map((z,i)=>`<div class="zan" id="za${i}" onclick="zooTap(${i})"><div class="zbub" id="zb${i}"></div><div class="zf" id="zf${i}"><div class="za" id="zz${i}">${petSvg(z.species,5,{shiny:z.shiny,ver:z.ver,mood:90,poops:0,photo:1},AW)}</div></div><div class="zname">${esc(z.name)}</div></div>`).join('');
   if(W>VW+10)$('#zoohint').textContent='← 左右滑動，看更多寵物 →';
   if(!Z.length)return;
   ZOO.W=W;ZOO.a=Z.map((z,i)=>{const lane=i%lanes,slot=Math.floor(i/lanes),x=Math.max(0,Math.min(W-AW,(slot+.5)*(W/per)-AW/2+(Math.random()*40-20))),e=$('#za'+i);e.style.left=x+'px';e.style.bottom=(6+(lanes-1-lane)*laneH)+'px';e.style.zIndex=10+lane;return {z,x}});
@@ -3001,7 +3008,28 @@ async function pkRainbow(G){pkDark(4000,'linear-gradient(#8fd0ffdd,#ffe8f6aa)');
   await pbSleep(700);const cols=['#ff7a9a','#ffb14a','#ffe45a','#7ad87a','#6ab4ff','#b48aff','#ffffff'];const end=Date.now()+1900;let k=0;
   while(Date.now()<end){const x=(Math.random()-.5)*(G.W-30);const e=pkEl(`<b style="font-size:${12+Math.random()*10}px;color:${cols[k%7]}">${k%3?'★':'♥'}</b>`,x,G.H-20,20,20,6);pkAnim(e,[{transform:'translate(0,0) rotate(0)'},{transform:`translate(${(Math.random()-.5)*40}px,${G.H-40}px) rotate(${k%2?180:-180}deg)`,opacity:.2}],900+Math.random()*400,'ease-in');if(++k%6===0)psfx('pill');await pbSleep(80)}
   pkBoom(0,30,24,cols,90);pkShake(400);pkFlash('#ffc8e6',400,.5);await pbSleep(500)}
-const PKFX={bell:pkBell,snowball:pkSnowball,blizzard:pkBlizzard,giftrain:pkGiftrain,claw:pkClaw,bite:pkBite,fireball:pkFireball,breath:pkBreath,hellfire:pkHell,spark:pkSpark,bolt:pkBolt,storm:pkStorm,water:pkWater,laser:pkLaser,missile:pkMissile,ram:pkRam,woolball:pkWoolball,countsheep:pkCountsheep,rainbow:pkRainbow};
+/* 星珀海靈：星燈閃閃、極光水刃、星圖光束、銀河海皇破 */
+const PKSTAR4=c=>PKSVG(12,12,`<path d="M6 0 Q6.8 4.8 12 6 Q6.8 7.2 6 12 Q5.2 7.2 0 6 Q5.2 4.8 6 0Z" fill="${c}"/><circle cx="6" cy="6" r="2.2" fill="#ffffff"/>`);
+async function pkStarlamp(G){psfx('pill');for(let r=0;r<3;r++){const e=pkEl(PKSTAR4(r%2?'#7ae8ff':'#ffd86a'),G.fx,G.my+8,26,26,6),dx=G.d*Math.min(145,G.W/2+25-Math.abs(G.fx))*(.55+r*.22);
+  pkAnim(e,[{transform:'translate(0,0) scale(.5) rotate(0)'},{transform:`translate(${dx*.5}px,-32px) scale(1.15) rotate(120deg)`,offset:.5},{transform:`translate(${dx}px,-6px) scale(.9) rotate(240deg)`,opacity:.2}],620,'ease-out').then(()=>{psfx('bubble');pkBoom(G.fx+dx,G.my-4,10,['#ffd86a','#7ae8ff','#ffffff'],30)});await pbSleep(210)}await pbSleep(450)}
+async function pkAurorawave(G){const cols=['#6cf2ff','#b998ff','#ff9ee2','#ffd86a'];for(let r=0;r<4;r++){psfx('water');const arc=PKSVG(16,28,`<path d="M3 2 Q15 14 3 26 Q9 14 3 2Z" fill="${cols[r%4]}" stroke="#ffffff" stroke-width="1"/>`);
+  const e=pkEl(arc,G.fx+G.d*12,G.my-18,34,54,6),dx=G.d*(115+r*22);if(e)e.style.transform=`scaleX(${G.d})`;
+  pkAnim(e,[{transform:`translate(0,0) scaleX(${G.d}) scaleY(.6)`,opacity:.9},{transform:`translate(${dx}px,-4px) scaleX(${G.d}) scaleY(1.25)`,opacity:0}],640,'ease-out');
+  pkBoom(G.fx+dx*.6,G.my-6,6,cols,26);await pbSleep(150)}pkFlash('#7ae8ff',240,.25);await pbSleep(420)}
+async function pkStarbeam(G){pkDark(1900,'linear-gradient(#0a1638dd,#1a2c60aa)');psfx('pill');
+  const pts=[[-18,16],[4,30],[24,10],[10,-8]];for(let i=0;i<pts.length;i++){const s=pkEl(PKSTAR4('#ffd86a'),G.fx+G.d*pts[i][0],G.my+pts[i][1],18,18,6);pkAnim(s,[{transform:'scale(0)',opacity:0},{transform:'scale(1.2)',opacity:1,offset:.3},{transform:'scale(1)',opacity:0}],900)}
+  await pbSleep(280);const len=Math.max(60,G.W/2+40-G.d*G.fx),e=pkEl('',G.fx+G.d*len/2,G.my-10,len,14,5);if(e){e.style.transformOrigin=G.d>0?'0 50%':'100% 50%';e.style.background='linear-gradient(#fff6b8,#6cf2ff,#c698ff,#fff6b8)';e.style.borderRadius='8px'}
+  pkFlash('#7ae8ff',240,.45);psfx('laser');pkShake(360);await pkAnim(e,[{transform:'scaleX(0)'},{transform:'scaleX(1)',offset:.2},{transform:'scaleX(1) scaleY(1.7)',offset:.55},{transform:'scaleX(1) scaleY(0)',opacity:0}],1100);
+  pkBoom(G.d*(G.W/2-22),G.my-8,16,['#ffd86a','#6cf2ff','#c698ff','#ffffff'],46)}
+async function pkGalaxytide(G){pkDark(3400,'linear-gradient(#070d28ee,#1b144ecc)');psfx('thunder');await pbSleep(220);
+  const cols=['#ffd86a','#6cf2ff','#c698ff','#ff9ee2','#ffffff'];
+  for(let i=0;i<16;i++){const st=pkEl('<b style="color:#fff6b8;font-size:13px">✦</b>',(Math.random()-.5)*(G.W-24),G.H*.3+Math.random()*G.H*.6,14,14,5);pkAnim(st,[{opacity:0},{opacity:1,offset:.25},{opacity:.3,offset:.65},{opacity:0}],2900)}
+  const ring=pkEl(PKSVG(120,44,'<ellipse cx="60" cy="22" rx="54" ry="16" fill="none" stroke="#6cf2ff" stroke-width="5" opacity=".8"/><ellipse cx="60" cy="22" rx="44" ry="11" fill="none" stroke="#ffd86a" stroke-width="2.5" opacity=".9"/>'),0,18,Math.min(G.W-16,280),96,5);
+  pkAnim(ring,[{transform:'scale(.2) rotate(-15deg)',opacity:0},{transform:'scale(1.1) rotate(8deg)',opacity:1,offset:.35},{transform:'scale(1.35) rotate(22deg)',opacity:0}],2400,'ease-out');
+  const ps=[];for(let r=0;r<10;r++){const x=(Math.random()-.5)*(G.W-40),e=pkEl(PKSTAR4(cols[r%5]),x,G.H-12,28,28,6);psfx('whoosh');
+    ps.push(pkAnim(e,[{transform:'translate(0,0) rotate(0)'},{transform:`translate(${(Math.random()-.5)*50}px,${G.H-32}px) rotate(240deg)`}],680,'ease-in').then(()=>{pkBoom(x,18,14,cols,48);if(r%2===0)psfx('boom')}));await pbSleep(160)}
+  await Promise.all(ps);pkShake(550);pkFlash('#7ae8ff',420,.55);psfx('win')}
+const PKFX={bell:pkBell,snowball:pkSnowball,blizzard:pkBlizzard,giftrain:pkGiftrain,claw:pkClaw,bite:pkBite,fireball:pkFireball,breath:pkBreath,hellfire:pkHell,spark:pkSpark,bolt:pkBolt,storm:pkStorm,water:pkWater,laser:pkLaser,missile:pkMissile,ram:pkRam,woolball:pkWoolball,countsheep:pkCountsheep,rainbow:pkRainbow,starlamp:pkStarlamp,aurorawave:pkAurorawave,starbeam:pkStarbeam,galaxytide:pkGalaxytide};
 async function petSkill(auto){const v=PET&&PET.now,sk=v&&v.skill;if(!sk||!$('#petStage')||v.ready)return;if(Date.now()-PK.at<2600&&!auto)return;PK.at=Date.now();PK.quiet=!!auto;
   clearTimeout(PB.t);pbFreeze();const id=++PB.seq;
   try{pbSay(sk.n+'！',1400);if(!auto)petVoice(v.species);await pbAct('squish',380,id);if(id!==PB.seq)return;
