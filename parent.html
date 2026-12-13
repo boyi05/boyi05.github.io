@@ -86,6 +86,7 @@ input.amt{font-size:24px;font-weight:700;text-align:right}
 .dtags{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0 0 36px}.dtag{font-size:12.5px;padding:3px 8px;border-radius:99px;background:var(--bg);color:var(--mu)}.dtag.ok{background:#e4f6ea;color:#1d8a4a}.dtag.wait{background:#fff3d6;color:#a87300}.dtag.miss,.dtag.pun{background:#ffe3e5;color:var(--red)}.dtag.skip{text-decoration:line-through}
 .dno{color:var(--red);font-weight:700}.dack{margin:5px 0 0 36px;font-size:12.5px;color:var(--mu)}.dack.bad{color:var(--red)}
 .dy{margin:7px 0 0 36px;padding:8px 10px;background:#fff4f4;border-radius:12px;font-size:13px}.dy>b{color:var(--red)}.dy .dack{margin-left:0}.dyb{display:flex;gap:6px;margin-top:7px}.dyb button{border:0;border-radius:9px;padding:6px 12px;font-weight:700;font-size:13px}.dpun{background:var(--red);color:#fff}.dskip{background:var(--line);color:var(--ink)}
+.htd{text-align:right;line-height:1.35}.htd small{display:block}.htd .lun{color:#ffe08a;font-weight:700}
 </style></head><body>
 <div class="wrap">
 <div id="pNav" class="chips pnav hidden"></div>
@@ -1514,7 +1515,7 @@ async function loadHome(pre){
   const old=INB_OLD&&pre&&pre.old;if(old)inb=Object.assign({},inb,{items:[],mkt:[]});
   const tasks=inb.items.filter(x=>x.status==='待審核'),buys=inb.items.filter(x=>x.status==='待兌現');
   const bd=$('#bd-home');bd.textContent=inb.items.length;bd.classList.toggle('hidden',!inb.items.length);
-  $('#homeTop').innerHTML=`<div class="row"><div class="hi">${av(S.me,30)} 你好，${esc(PF(S.me).nick||S.me)}</div><small>${S.today}</small></div>
+  $('#homeTop').innerHTML=`<div class="row"><div class="hi">${av(S.me,30)} 你好，${esc(PF(S.me).nick||S.me)}</div>${(d=>`<div class="htd"><small>${S.today}（${WDAY[d.getDay()]}）</small>${lunarDay(d)?`<small class="lun">${lunarDay(d)}</small>`:''}</div>`)(new Date(S.today+'T12:00:00+08:00'))}</div>
    <div class="hi" style="margin-top:12px">本月支出</div><div class="bal">NT$ ${n(ms.total)}</div><small>${ms.cats.slice(0,3).map(c=>esc(c.cat)+' '+n(c.sum)).join('・')||'這個月還沒有支出'}</small>
    <div style="margin-top:6px;font-size:13px">${S.parents.map(p=>esc(PF(p).nick||p)+' '+n(ms.items.filter(x=>x.payer===p).reduce((a,x)=>a+x.amount,0))).join('　')}</div>`;
   $('#homeBody').innerHTML=`
