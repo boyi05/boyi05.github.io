@@ -24,6 +24,8 @@ var SERIES = {
   EFFR: '聯邦基金有效利率',
   DFEDTARL: '聯邦基金目標區間下限',
   DFEDTARU: '聯邦基金目標區間上限',
+  DGS2: '美國 2 年期公債殖利率',
+  ICSA: '初領失業金人數',
   PCEPI: '整體 PCE 物價指數',
   PPIFIS: 'PPI 最終需求指數',
   NROU: '自然失業率（CBO）'
@@ -35,7 +37,8 @@ var FF_TITLES = {
   core_cpi: 'Core CPI m/m',
   unrate: 'Unemployment Rate',
   nfp: 'Non-Farm Employment Change',
-  ahe: 'Average Hourly Earnings m/m'
+  ahe: 'Average Hourly Earnings m/m',
+  icsa: 'Unemployment Claims'
 };
 
 // 各指標對應的公布類型（「日程」分頁的第一欄）
@@ -48,6 +51,7 @@ var DEFAULT_RULES = [
   ['unrate', '失業率', 'UR', 2, 0, 0.3, '低於自然失業率（CBO 估計）且沒有比 3 個月前高 → 偏升息（就業夠好，有升息空間）；比 3 個月前高出降息門檻以上 → 偏降息（就業轉弱）'],
   ['nfp', '非農', 'NFP', 1, 150, 50, '新增就業 3 個月平均（千人）高於升息門檻 → 偏升息；低於降息門檻 → 偏降息'],
   ['ahe', '時薪年增', 'AHE', 1, 3.5, 3.0, '年增率高於升息門檻 → 偏升息；低於降息門檻 → 偏降息'],
+  ['icsa', '初領失業金', 'ICSA', 1, 210, 250, '4 週平均（千人）低於升息門檻且沒有上升 → 偏升息（裁員少、就業緊）；高於降息門檻或比 3 個月前多 3 萬人以上 → 偏降息（裁員增加）'],
   ['wti', '油價', 'WTI', 1, 10, -10, '比 3 個月前漲超過升息門檻 % → 偏升息；跌超過降息門檻 % → 偏降息'],
   ['spx', '標普 500', 'SPX', 1, '', -10, '距一年高點跌幅超過降息門檻 % → 偏降息（市場重挫會讓聯準會較謹慎）'],
   ['taylor', '泰勒法則', 'Taylor', 1, 0.5, -0.5, '建議利率比實際利率高出升息門檻以上 → 偏升息；低於降息門檻 → 偏降息']
@@ -188,7 +192,9 @@ function ensureSheet_(ss, name, rows) {
 function syncRuleNotes_(ss) {
   var sh = ss.getSheetByName('規則'), rows = sh.getDataRange().getValues();
   DEFAULT_RULES.slice(1).forEach(function (d) {
-    for (var i = 1; i < rows.length; i++) if (rows[i][0] === d[0]) sh.getRange(i + 1, 7).setValue(d[6]);
+    var found = false;
+    for (var i = 1; i < rows.length; i++) if (rows[i][0] === d[0]) { sh.getRange(i + 1, 7).setValue(d[6]); found = true; }
+    if (!found) sh.appendRow(d);
   });
 }
 
@@ -340,6 +346,7 @@ function lastN_(series, n) { return series.slice(Math.max(0, series.length - n))
 function r_(v, d) { var p = Math.pow(10, d); return Math.round(v * p) / p; }
 function pct_(v, d) { return v === null || v === undefined ? '—' : r_(v, d).toFixed(d) + '%'; }
 function wan_(k) { return (k >= 0 ? '+' : '') + r_(k / 10, 1).toFixed(1) + '萬'; }
+function wanNum_(k) { return r_(k / 10, 1).toFixed(1) + '萬'; }
 function mLabel_(m) { return Number(m.slice(5, 7)) + ' 月'; }
 function sig_(hike, cut) { return hike ? 1 : cut ? -1 : 0; }
 
@@ -364,13 +371,18 @@ function buildDashboard(data, rules, settings, schedule, forecasts, now, old) {
     try { var x = fn(); x.key = key; inds.push(x); }
     catch (e) { if (oldMap[key]) { var o = oldMap[key]; o.stale = true; inds.push(o); } }
   }
-  function R(key) { return rules[key] || { name: key, abbr: '', weight: 1, hike: null, cut: null, text: '' }; }
+  var defRuleMap = {};
+  DEFAULT_RULES.slice(1).forEach(function (d) {
+    defRuleMap[d[0]] = { name: d[1], abbr: d[2], weight: d[3], hike: d[4] === '' ? null : d[4], cut: d[5] === '' ? null : d[5], text: d[6] };
+  });
+  function R(key) { return rules[key] || defRuleMap[key] || { name: key, abbr: '', weight: 1, hike: null, cut: null, text: '' }; }
 
   var corePceY = yoySeries_(data.PCEPILFE), corePceM = momSeries_(data.PCEPILFE);
   var cpiM = momSeries_(data.CPILFESL);
   var ur = (data.UNRATE || []).map(function (x) { return { m: ym_(x.d), v: x.v }; });
   var nfp = diffSeries_(data.PAYEMS);
   var aheY = yoySeries_(data.CES0500000003), aheM = momSeries_(data.CES0500000003);
+  var icsaK = (data.ICSA || []).map(function (x) { return { d: x.d, v: x.v / 1000 }; });
 
   // 實際值（以市場預期的單位）：某月份的數字
   var actualFor = {
@@ -382,14 +394,17 @@ function buildDashboard(data, rules, settings, schedule, forecasts, now, old) {
   };
   var unitFmt = {
     core_pce: function (v) { return pct_(v, 1); }, core_cpi: function (v) { return pct_(v, 1); },
-    unrate: function (v) { return pct_(v, 1); }, nfp: function (v) { return wan_(v); }, ahe: function (v) { return pct_(v, 1); }
+    unrate: function (v) { return pct_(v, 1); }, nfp: function (v) { return wan_(v); }, ahe: function (v) { return pct_(v, 1); },
+    icsa: function (v) { return wanNum_(v); }
   };
-  var unitLabel = { core_pce: '月增', core_cpi: '月增', unrate: '', nfp: '', ahe: '月增' };
-  var hawkHigher = { core_pce: true, core_cpi: true, unrate: false, nfp: true, ahe: true };
+  var unitLabel = { core_pce: '月增', core_cpi: '月增', unrate: '', nfp: '', ahe: '月增', icsa: '' };
+  var hawkHigher = { core_pce: true, core_cpi: true, unrate: false, nfp: true, ahe: true, icsa: false };
 
   function releaseInfo(key) {
     var type = RELEASE_TYPE[key];
-    var list = schedule.filter(function (s) { return s.type === type; }).map(function (s) { return s.at; }).sort();
+    var list = type
+      ? schedule.filter(function (s) { return s.type === type; }).map(function (s) { return s.at; }).sort()
+      : forecasts.filter(function (f) { return f.key === key; }).map(function (f) { return f.at; }).sort();
     var last = null, next = null;
     list.forEach(function (at) { if (at <= nowIso) last = at; else if (!next) next = at; });
     function fc(at) {
@@ -400,13 +415,21 @@ function buildDashboard(data, rules, settings, schedule, forecasts, now, old) {
     }
     var nf = next ? parseFF_(fc(next)) : null;
     var info = { last: null, next: next ? { at: next, label: unitLabel[key], forecast: nf === null ? null : unitFmt[key](nf) } : null };
-    if (last && !actualFor[key]) info.last = { at: last };
+    if (last && key !== 'icsa' && !actualFor[key]) info.last = { at: last };
     else if (last) {
-      var etMonth = Utilities.formatDate(new Date(last), TZ_ET, 'yyyy-MM');
-      var refM = addMonths_(etMonth, -1);
-      var act = actualFor[key](refM), f = fc(last), fv = parseFF_(f), beat = null, dir = null;
+      var act = null;
+      if (key === 'icsa') {
+        var lastEtDate = Utilities.formatDate(new Date(last), TZ_ET, 'yyyy-MM-dd');
+        var minEtDate = new Date(new Date(lastEtDate + 'T12:00:00Z').getTime() - 10 * 864e5).toISOString().slice(0, 10);
+        icsaK.forEach(function (o) { if (o.d <= lastEtDate && o.d >= minEtDate) act = o.v; });
+      } else {
+        var etMonth = Utilities.formatDate(new Date(last), TZ_ET, 'yyyy-MM');
+        var refM = addMonths_(etMonth, -1);
+        act = actualFor[key](refM);
+      }
+      var f = fc(last), fv = parseFF_(f), beat = null, dir = null;
       if (act !== null && fv !== null) {
-        var a = key === 'nfp' ? Math.round(act) : r_(act, 1);
+        var a = (key === 'nfp' || key === 'icsa') ? Math.round(act) : r_(act, 1);
         dir = a === fv ? 'same' : a > fv ? 'above' : 'below';
         beat = a === fv ? 'same' : ((a > fv) === hawkHigher[key] ? 'hot' : 'cool');
       }
@@ -459,6 +482,21 @@ function buildDashboard(data, rules, settings, schedule, forecasts, now, old) {
       rule: '年增率 ' + pct_(L.v, 1) + '。規則：高於 ' + c.hike + '% → 偏升息；低於 ' + c.cut + '% → 偏降息',
       spark: { type: 'line', ref: null, pts: lastN_(aheY, 13).map(function (x) { return [x.m, r_(x.v, 2)]; }) }, release: releaseInfo('ahe') };
   });
+  // 6. 初領失業金（每週）
+  safe('icsa', function () {
+    var c = R('icsa'), n = icsaK.length, L = icsaK[n - 1];
+    var avg4 = lastN_(icsaK, 4).reduce(function (t, x) { return t + x.v; }, 0) / Math.min(4, n);
+    var t3 = new Date(new Date(L.d).getTime() - 91 * 864e5).toISOString().slice(0, 10), idx3 = -1;
+    icsaK.forEach(function (x, i) { if (x.d <= t3) idx3 = i; });
+    var p3Slice = idx3 >= 3 ? icsaK.slice(idx3 - 3, idx3 + 1) : icsaK.slice(0, Math.max(1, idx3 + 1));
+    var avg3m = p3Slice.reduce(function (t, x) { return t + x.v; }, 0) / p3Slice.length;
+    var diff3m = r_(avg4 - avg3m, 1);
+    var s = sig_(c.hike !== null && avg4 < c.hike && diff3m <= 10, (c.cut !== null && avg4 > c.cut) || diff3m >= 30);
+    var pts = lastN_(icsaK, 52).map(function (x) { return [x.d, Math.round(x.v)]; });
+    return { name: c.name, abbr: c.abbr, display: wanNum_(L.v), period: Number(L.d.slice(5, 7)) + '/' + Number(L.d.slice(8, 10)), weight: c.weight, signal: s,
+      rule: '最新 ' + wanNum_(L.v) + '，4 週平均 ' + wanNum_(avg4) + '（3 個月前約 ' + wanNum_(avg3m) + '）。規則：4 週平均低於 ' + wanNum_(c.hike) + ' 且沒明顯上升 → 偏升息；高於 ' + wanNum_(c.cut) + ' 或 3 個月增加 3 萬人以上 → 偏降息',
+      spark: { type: 'line', ref: null, pts: pts }, release: releaseInfo('icsa'), note: '每週公布' };
+  });
   // 6. 油價
   safe('wti', function () {
     var c = R('wti'), a = data.DCOILWTICO, L = a[a.length - 1];
@@ -501,7 +539,26 @@ function buildDashboard(data, rules, settings, schedule, forecasts, now, old) {
       spark: { type: 'line', ref: r_(E, 2), pts: pts }, note: '實際利率 ' + pct_(E, 2) + '・依公式自算' };
   });
 
-  // 其他參考：整體 PCE、PPI（只顯示，不判斷）
+  // 其他參考：聯邦基金目標利率、2 年期公債殖利率、整體 PCE、PPI（只顯示，不判斷）
+  safe('fed_rate', function () {
+    var hiA = data.DFEDTARU, loA = data.DFEDTARL;
+    var Lh = hiA[hiA.length - 1], Ll = loA[loA.length - 1];
+    var mEnd = {}; hiA.forEach(function (x) { mEnd[ym_(x.d)] = x.v; });
+    var pts = lastN_(Object.keys(mEnd).sort().map(function (k) { return [k, r_(mEnd[k], 2)]; }), 13);
+    return { group: 'other', name: '聯邦基金利率', abbr: 'Fed Rate', display: pct_(Lh.v, 2), period: Number(Lh.d.slice(5, 7)) + '/' + Number(Lh.d.slice(8, 10)), weight: 0, signal: 0,
+      spark: { type: 'line', ref: null, pts: pts }, note: '目標區間 ' + pct_(Ll.v, 2) + '～' + pct_(Lh.v, 2) + '・每日更新' };
+  });
+  safe('us2y', function () {
+    var a = data.DGS2, L = a[a.length - 1];
+    var hiA = data.DFEDTARU || [], targetHi = hiA.length ? hiA[hiA.length - 1].v : null;
+    var mEnd = {}; a.forEach(function (x) { mEnd[ym_(x.d)] = x.v; });
+    var pts = lastN_(Object.keys(mEnd).sort().map(function (k) { return [k, r_(mEnd[k], 2)]; }), 13);
+    var diffTxt = targetHi !== null
+      ? (L.v >= targetHi ? '高於目標上限 ' : '低於目標上限 ') + Math.abs(L.v - targetHi).toFixed(2) + '%'
+      : '每日更新';
+    return { group: 'other', name: '2 年期公債', abbr: 'US2Y', display: pct_(L.v, 2), period: Number(L.d.slice(5, 7)) + '/' + Number(L.d.slice(8, 10)), weight: 0, signal: 0,
+      spark: { type: 'line', ref: targetHi !== null ? r_(targetHi, 2) : null, pts: pts }, note: '市場預期的未來利率・' + diffTxt };
+  });
   var pceY = yoySeries_(data.PCEPI), ppiY = yoySeries_(data.PPIFIS);
   safe('pce', function () {
     var L = pceY[pceY.length - 1];
@@ -524,7 +581,7 @@ function buildDashboard(data, rules, settings, schedule, forecasts, now, old) {
     var pts = (x.spark && x.spark.pts) || [], vals = pts.map(function (p) { return p[1]; });
     var n = vals.length, last = vals[n - 1], v3 = n >= 4 ? vals[n - 4] : null, v12 = n >= 13 ? vals[0] : null;
     var chips = [];
-    function ppChips() { if (v3 !== null) chips.push('比 3 個月前 ' + sgn_(last - v3, 1)); if (v12 !== null) chips.push('比 1 年前 ' + sgn_(last - v12, 1)); }
+    function ppChips(d) { d = d || 1; if (v3 !== null) chips.push('比 3 個月前 ' + sgn_(last - v3, d)); if (v12 !== null) chips.push('比 1 年前 ' + sgn_(last - v12, d)); }
     function pctChips() { if (v3) chips.push('比 3 個月前 ' + sgn_((last / v3 - 1) * 100, 1, '%')); if (v12) chips.push('比 1 年前 ' + sgn_((last / v12 - 1) * 100, 1, '%')); }
     try {
       switch (x.key) {
@@ -535,6 +592,12 @@ function buildDashboard(data, rules, settings, schedule, forecasts, now, old) {
         case 'nfp': x.ref = { v: 0, label: '0（沒有新增）' };
           chips.push('3 個月平均 ' + wan_(avg_(vals.slice(-3)))); chips.push('1 年平均 ' + wan_(avg_(vals.slice(-12)))); break;
         case 'ahe': x.band = { lo: 3, hi: 3.5, label: '3%～3.5%：和 2% 通膨相容' }; ppChips(); break;
+        case 'icsa': {
+          var avIcsa = avg_(vals), avg4Icsa = avg_(vals.slice(-4));
+          x.ref = { v: Math.round(avIcsa), label: '一年平均 ' + wanNum_(avIcsa) };
+          chips.push('4 週平均 ' + wanNum_(avg4Icsa));
+          if (vals.length >= 17) chips.push('比 3 個月前 ' + sgn_((avg4Icsa - avg_(vals.slice(-17, -13))) / 10, 1, '萬'));
+          break; }
         case 'wti': {
           var a = data.DCOILWTICO, Lw = a[a.length - 1], from = new Date(new Date(Lw.d).getTime() - 365 * 864e5).toISOString().slice(0, 10);
           var yr = a.filter(function (o) { return o.d >= from; }).map(function (o) { return o.v; });
@@ -544,6 +607,8 @@ function buildDashboard(data, rules, settings, schedule, forecasts, now, old) {
           b.forEach(function (o) { if (o.d >= from2 && o.v > hi) hi = o.v; });
           x.ref = { v: Math.round(hi), label: '一年高點 ' + Math.round(hi).toLocaleString() }; pctChips(); break; }
         case 'taylor': if (x.spark.ref !== null) x.ref = { v: x.spark.ref, label: '實際利率 ' + x.spark.ref.toFixed(2) + '%' }; ppChips(); break;
+        case 'fed_rate': ppChips(2); break;
+        case 'us2y': if (x.spark.ref !== null) x.ref = { v: x.spark.ref, label: '目標利率上限 ' + x.spark.ref.toFixed(2) + '%' }; ppChips(2); break;
         case 'ppi': { var av2 = avg_(vals.slice(-12)); x.ref = { v: r_(av2, 2), label: '一年平均 ' + av2.toFixed(1) + '%' }; ppChips(); break; }
       }
     } catch (e) {}

@@ -153,6 +153,9 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyFrwrgPj64DXtLp8IIaajtoC
     ahe: ['和非農就業同一份企業調查，算出員工每小時的平均薪水，再和一年前比較。',
       '就業市場的鬆緊：缺工時企業要加薪搶人。另外，低薪產業的人數增減也會把平均數拉高或拉低。',
       '薪資是服務業最大的成本，薪資漲太快，服務價格就跟著漲，核心通膨就難降下來。粗略的經驗法則是：時薪年增約 3%～3.5%，大致和 2% 的通膨目標相容，因為生產力提升可以吸收一部分。'],
+    icsa: ['美國勞工部每週四公布的週報，統計上週第一次申請失業救濟金的人數，反應比每月一次的非農就業快好幾週。',
+      '景氣轉弱、企業開始裁員時就會往上跳；遇到連假或季節因素偶爾會短暫波動，所以看「4 週平均」比較穩。',
+      '如果 4 週平均連續上升，代表企業開始撐不住、真的在裁員了，聯準會就會擔心經濟降溫過快，傾向考慮降息。'],
     wti: ['美國西德州原油的價格，以紐約商品交易所的期貨和奧克拉荷馬州庫欣的現貨價格為準，每個交易日都在變動。',
       '產油國（OPEC）的增減產、戰爭和運輸路線（例如今年的伊朗戰爭、荷莫茲海峽）、全球景氣、美元強弱。',
       '油價 → 汽油、電費 → 整體通膨立刻反應；→ 運費、原物料 → 幾個月後慢慢滲進核心通膨。聯準會通常不會只因為油價漲就升息，但會擔心它推高民眾的通膨預期。'],
@@ -162,6 +165,12 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyFrwrgPj64DXtLp8IIaajtoC
     taylor: ['史丹佛大學經濟學家泰勒在 1993 年提出的公式。這裡用：建議利率 = 中性利率 0.5% + 核心 PCE + 0.5 ×（核心 PCE − 2%）+（自然失業率 − 失業率）。',
       '只用到核心 PCE 和失業率兩個數字；但中性利率、自然失業率都是估計值，假設不同，算出來會差很多。',
       '白話說：通膨每高於目標 1%，利率要多加 1.5%；失業率每低於正常水準 1%，利率要多加 1%。建議利率高於實際利率，代表聯準會「落後」，有升息壓力。'],
+    fed_rate: ['聯準會（FOMC）開會決定的基準利率區間上限，就像是「爸爸銀行」公告的標準利息。',
+      '核心 PCE 通膨有沒有回到 2% 目標，以及失業率、非農等就業表現穩不穩。',
+      '這是全市場借錢成本的源頭，會直接牽動房貸、車貸、企業貸款利率和美債殖利率；對照上面的泰勒法則建議利率，就能看出聯準會現在算偏緊還是偏鬆。'],
+    us2y: ['美國政府借錢 2 年期公債的市場殖利率，每個交易日隨著買賣價格更新。',
+      '市場對「未來 1～2 年聯準會利率會到哪裡」的預估。只要大家預期快降息，就會搶買 2 年期美債，把殖利率壓低；預期升息或高利率維持更久，殖利率就會走高。',
+      '它是市場對聯準會最敏感的風向球：如果 2 年期殖利率明顯低於目前的聯邦基金利率，代表市場已提前押注降息；反過來高於目標利率，代表市場預期還要升息或維持高利率。'],
     pce: ['和核心 PCE 同一份報告，由美國商務部經濟分析局每月底公布，差別是「不扣掉」食物和能源。',
       '除了影響核心 PCE 的因素，油價、汽油、電費和糧食價格的影響特別大，所以起伏比核心 PCE 大。',
       '聯準會 2% 目標正式的定義就是看整體 PCE，但做決策時更看核心 PCE，因為能源、食物常常只是短暫波動。兩者差距大，通常代表油價或糧價在推動通膨。'],
@@ -184,9 +193,12 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyFrwrgPj64DXtLp8IIaajtoC
     unrate: '失業率。英文 Unemployment Rate，縮寫 UR。',
     nfp: '非農業就業人數變化，簡稱「非農」。英文 Nonfarm Payrolls，縮寫 NFP。「非農」是指不算農業工作，因為農業受季節影響大、人數也難統計。',
     ahe: '平均每小時薪資（年增率）。英文 Average Hourly Earnings，縮寫 AHE。',
+    icsa: '初領失業金人數。英文 Initial Jobless Claims，縮寫 ICSA（FRED 代碼）。',
     wti: '西德州中級原油價格。英文 West Texas Intermediate，縮寫 WTI，是美國最主要的原油價格指標。',
     spx: '標準普爾 500 指數，簡稱標普 500。英文 S&P 500，SPX 是它的指數代號；S&P 是編製這個指數的公司「標準普爾」。',
     taylor: '泰勒法則。英文 Taylor Rule，以提出它的經濟學家約翰・泰勒（John Taylor）命名。',
+    fed_rate: '聯邦基金目標利率（區間上限）。英文 Federal Funds Target Rate - Upper Limit。',
+    us2y: '美國 2 年期公債殖利率。英文 2-Year U.S. Treasury Yield，縮寫 US2Y。',
     pce: '個人消費支出物價指數（整體）。英文 Personal Consumption Expenditures Price Index，縮寫 PCE。',
     ppi: '生產者物價指數。英文 Producer Price Index，縮寫 PPI。'
   };
@@ -211,9 +223,10 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyFrwrgPj64DXtLp8IIaajtoC
   function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
   function fmtFor(key) {
     if (key === 'nfp') return function (v) { return (v >= 0 ? '+' : '−') + (Math.abs(v) / 10).toFixed(1) + '萬'; };
+    if (key === 'icsa') return function (v) { return (v / 10).toFixed(1) + '萬'; };
     if (key === 'wti') return function (v) { return '$' + v.toFixed(0); };
     if (key === 'spx') return function (v) { return Math.round(v).toLocaleString(); };
-    var d = (key === 'core_cpi' || key === 'taylor') ? 2 : 1;
+    var d = (key === 'core_cpi' || key === 'taylor' || key === 'fed_rate' || key === 'us2y') ? 2 : 1;
     return function (v) { return v.toFixed(d) + '%'; };
   }
   function mLab(m) { return /^\d{4}-\d{2}/.test(m) ? m.slice(2, 4) + '/' + (+m.slice(5, 7)) : m; }
@@ -291,7 +304,7 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyFrwrgPj64DXtLp8IIaajtoC
   function line2(x) {
     var wrap = el('div', 'l2');
     var r = x.release;
-    if (!r) { wrap.textContent = x.note || ''; return wrap; }
+    if (!r || (!r.last && !r.next)) { wrap.textContent = x.note || ''; return wrap; }
     if (x.group === 'other') {
       wrap.appendChild(document.createTextNode((x.note || '') + (r.last ? '・本次 ' + shortDate(r.last.at) : '')));
       if (r.next) { var wn = when(r.next.at); wrap.appendChild(el('span', wn.soon ? 'soon' : '', '・下次 ' + wn.txt)); }
@@ -307,7 +320,7 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyFrwrgPj64DXtLp8IIaajtoC
     }
     if (r.next) {
       var w = when(r.next.at);
-      var s = el('span', w.soon ? 'soon' : '', '・下次 ' + w.txt + (r.next.forecast ? ' 預期 ' + (r.next.label ? r.next.label + ' ' : '') + r.next.forecast : ''));
+      var s = el('span', w.soon ? 'soon' : '', (r.last ? '・' : '') + '下次 ' + w.txt + (r.next.forecast ? ' 預期 ' + (r.next.label ? r.next.label + ' ' : '') + r.next.forecast : ''));
       wrap.appendChild(s);
     }
     return wrap;
