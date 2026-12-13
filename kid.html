@@ -24,6 +24,7 @@ body{margin:0;min-height:100vh;color:var(--ink);font:700 16px/1.45 system-ui,-ap
 button{font:inherit;cursor:pointer}
 #hud{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:rgba(255,250,240,.92);backdrop-filter:blur(6px);box-shadow:0 3px 0 #e8d9bf}
 #hud .who{display:flex;align-items:center;gap:10px}#hud small{display:block;font-size:12px;color:var(--mu);font-weight:600}
+#hud .hdate{text-align:center;line-height:1.25}#hud .hdate b{display:block;font-size:15px;font-weight:900}#hud .hdate small{font-size:12px;font-weight:700;color:#b5652a}@media (max-width:340px){#hud .hdate{display:none}}
 #hud .coin{background:#fff2b8;border:3px solid #f0c040;border-radius:99px;padding:3px 12px;font-weight:900}
 main{padding:12px;max-width:560px;margin:0 auto}
 .page{display:none}.page.on{display:block;animation:pop .25s ease-out}@keyframes pop{from{transform:translateY(8px);opacity:0}}
@@ -404,6 +405,10 @@ function lcSet(fn,arg,v){if(LC[fn])try{localStorage.setItem(lcKey(fn,arg),JSON.s
 function call(fn,arg){if(!/^(get|boot|ping|preview|studioList)/.test(fn))MUT++;return callRaw(fn,arg).then(v=>{lcSet(fn,arg,v);return v})}
 function callRaw0(fn,arg){return new Promise((ok,no)=>{const r=google.script.run.withSuccessHandler(ok).withFailureHandler(no);arg===undefined?r[fn](BOOT.token):r[fn](BOOT.token,arg)})}
 /* 2026/12/5：伺服器忙（等不到鎖）時，等 4 秒自動再試一次；這種錯誤代表動作根本還沒開始做，重試不會重複 */
+/* 2026/12/13：今天日期＋農曆（用手機內建的農曆日曆算，不用連伺服器） */
+const WDAY='日一二三四五六';
+function lunarDay(d){try{const q=new Intl.DateTimeFormat('zh-TW-u-ca-chinese',{month:'long',day:'numeric'}).formatToParts(d),m=q.find(x=>x.type==='month').value.replace('冬月','十一月').replace('臘月','十二月'),dd=+q.find(x=>x.type==='day').value,C='一二三四五六七八九十';
+  if(!m||!dd)return '';return '農曆'+m+(dd<=10?'初'+C[dd-1]:dd<20?'十'+C[dd-11]:dd===20?'二十':dd<30?'廿'+C[dd-21]:'三十')}catch(e){return ''}}
 /* 2026/12/6：任務提醒幾點開始跳：上學日下午 4 點，週六、日整天 */
 function rmdFrom(d){const w=(d||new Date()).getDay();return w===0||w===6?0:16}
 const BUSY_RE=/系統忙碌中|鎖定逾時|Lock timeout|other process/i;
@@ -1840,7 +1845,7 @@ const grp=GRP[p]?p:SUBG[p]||'';const dk=grp||p;st.tab=p;
   if((p==='home'||p==='task'||p==='shop'||p==='pet'||p==='play'||p==='money'||p==='earn')&&Date.now()-G_AT>20000)loadGame();if(p==='pet')drawPet();if(p==='bank')loadBank();if(p==='xfer')loadXfer();if(p==='forum')loadForum();if(p==='badge')drawBadges();if(p==='rank')loadRank();if(p==='rec')refreshBal();if(p==='math')drawMath();if(p==='play')drawPlay();if(p==='cal')drawCal(1);if(p==='shop')drawShop();if(p==='stock')loadStock();if(p==='set')drawSet();if(p==='report')loadReport()}
 function drawSet(){const p=prof();$('#pg-set').innerHTML=`<div class="sign"><h3>⚙️ 我的設定</h3></div><div class="card prof"><div class="row">${avatar(p,64)}<div style="flex:1"><div class="nick">${esc(p.nick||me())}</div><div class="mu">頭像、暱稱、角色</div></div><button class="go" onclick="editProfile()">✏️ 修改</button></div></div>
   <div class="card"><div class="it"><div>音效<div class="mu">按鈕、寵物、遊戲的聲音</div></div><button class="go" id="sndT" onclick="sndToggle()">${PSOUND?'🔊 音效：開':'🔇 音效：關'}</button></div></div>`;loadImgs([p.photo])}
-function drawHud(){const p=prof(),g=G.me||{};$('#hud').innerHTML=`<div class="who" onclick="editProfile()">${avatar(p,40)}<div><b>${esc(p.nick||me())}</b><small>${g.lv?'Lv.'+g.lv+' '+titleOf(g.lv):''}</small></div></div><div class="coin">🪙 ${n(g.coins)}</div>`;loadImgs([p.photo])}
+function drawHud(){const p=prof(),g=G.me||{};$('#hud').innerHTML=`<div class="who" onclick="editProfile()">${avatar(p,40)}<div><b>${esc(p.nick||me())}</b><small>${g.lv?'Lv.'+g.lv+' '+titleOf(g.lv):''}</small></div></div>${(d=>`<div class="hdate"><b>${d.getMonth()+1}/${d.getDate()}（${WDAY[d.getDay()]}）</b><small>${lunarDay(d)}</small></div>`)(new Date())}<div class="coin">🪙 ${n(g.coins)}</div>`;loadImgs([p.photo])}
 
 
 /* ===== 📈 海底證券（真實台股 6 支，盤後用收盤價成交，T+2 交割，K 線＋均線） ===== */
