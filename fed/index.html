@@ -167,7 +167,7 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyFrwrgPj64DXtLp8IIaajtoC
     taylor: ['史丹佛大學經濟學家泰勒在 1993 年提出的公式。這裡用：建議利率 = 中性利率 0.5% + 核心 PCE + 0.5 ×（核心 PCE − 2%）+（自然失業率 − 失業率）。',
       '只用到核心 PCE 和失業率兩個數字；但中性利率、自然失業率都是估計值，假設不同，算出來會差很多。',
       '白話說：通膨每高於目標 1%，利率要多加 1.5%；失業率每低於正常水準 1%，利率要多加 1%。建議利率高於實際利率，代表聯準會「落後」，有升息壓力。'],
-    fed_rate: ['聯準會（FOMC）開會決定的基準利率區間上限，就像是「爸爸銀行」公告的標準利息。',
+    fed_rate: ['聯準會（FOMC）開會決定的基準利率區間上限，也就是美國央行公告的官方標準利率。',
       '核心 PCE 通膨有沒有回到 2% 目標，以及失業率、非農等就業表現穩不穩。',
       '這是全市場借錢成本的源頭，會直接牽動房貸、車貸、企業貸款利率和美債殖利率；對照上面的泰勒法則建議利率，就能看出聯準會現在算偏緊還是偏鬆。'],
     us2y: ['美國政府借錢 2 年期公債的市場殖利率，每個交易日隨著買賣價格更新。',
@@ -344,7 +344,12 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyFrwrgPj64DXtLp8IIaajtoC
     var u = twParts(d.updated); $('upd').textContent = '自動更新 ' + u.m + '/' + u.d + ' ' + u.hm;
     if (d.links && d.links.fedwatch) $('lk-fw').href = d.links.fedwatch;
     var list = $('list'); list.innerHTML = '';
-    (d.indicators || []).forEach(function (x) {
+    var ORDER = ['core_pce', 'unrate', 'nfp', 'core_cpi', 'us2y', 'icsa', 'ahe', 'pce', 'ppi', 'wti', 'taylor', 'fed_rate', 'spx'];
+    var items = (d.indicators || []).slice().sort(function (a, b) {
+      var ia = ORDER.indexOf(a.key), ib = ORDER.indexOf(b.key);
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+    });
+    items.forEach(function (x) {
       var row = el('div', 'r'); row.id = 'ind-' + x.key;
       var l1 = el('div', 'l1');
       var nm = el('span', 'nm', x.name); nm.appendChild(el('span', 'ab', x.abbr)); if (x.stale) nm.appendChild(el('span', 'stale', '舊資料'));

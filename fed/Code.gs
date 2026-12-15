@@ -590,6 +590,13 @@ function buildDashboard(data, rules, settings, schedule, forecasts, now, old) {
       spark: { type: 'line', ref: null, pts: lastN_(ppiY, 13).map(function (x) { return [x.m, r_(x.v, 2)]; }) }, note: '年增率・生產端成本', release: releaseInfo('ppi') };
   });
 
+  // 依對聯準會升降息決策的重要程度排序
+  var IND_ORDER = ['core_pce', 'unrate', 'nfp', 'core_cpi', 'us2y', 'icsa', 'ahe', 'pce', 'ppi', 'wti', 'taylor', 'fed_rate', 'spx'];
+  inds.sort(function (a, b) {
+    var ia = IND_ORDER.indexOf(a.key), ib = IND_ORDER.indexOf(b.key);
+    return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+  });
+
   // 每項加上參考線與「比 3 個月前／比 1 年前」
   var natList = (data.NROU || []).map(function (x) { return { m: ym_(x.d), v: x.v }; });
   var natNow = natList.length ? atOrBefore_(natList, ym_(nowIso)) : null;
