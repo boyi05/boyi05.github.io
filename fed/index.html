@@ -40,7 +40,7 @@ body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,Bli
 .r.open .big{display:block}
 .chips{margin-top:6px}
 .chips span{display:inline-block;font-size:12px;padding:3px 8px;border-radius:8px;background:var(--gray);color:var(--fg);margin:0 6px 4px 0}
-.up{color:var(--red);background:var(--redbg)}.dn{color:var(--green);background:var(--greenbg)}.nu{color:var(--sub);background:var(--gray)}
+.up{color:var(--red);background:var(--redbg)}.dn{color:var(--green);background:var(--greenbg)}.nu{color:var(--sub);background:var(--gray)}.s.empty{background:transparent}
 .l2{font-size:12px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hot{color:var(--red)}.cool{color:var(--green)}.soon{color:var(--sub);font-weight:600}
 .ex{display:none;font-size:13px;color:var(--edu-fg);background:var(--rulebg);border-radius:9px;padding:7px 10px;margin-top:7px;line-height:1.55;white-space:normal}
@@ -111,7 +111,7 @@ svg{display:block}
     <button id="lk-map" type="button">連動圖</button>
     <button id="lk-all" type="button">全部展開</button>
   </div>
-  <div class="foot">資料：FRED、Forex Factory・偏升息／偏降息是依固定規則判斷，僅供參考</div>
+  <div class="foot">資料：FRED、Forex Factory・僅有官方目標或公認標準的指標顯示狀態標籤，其餘僅呈現數據</div>
   <div class="foot" id="ffnote" style="display:none">市場預期暫時沒更新（Forex Factory 暫時擋住，每小時會自動重試）</div>
 </div>
 <script>
@@ -148,7 +148,7 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyFrwrgPj64DXtLp8IIaajtoC
       'CPI 比 PCE 早公布，是預測 PCE 的主要依據。兩者差在權重：CPI 的住房比重大，PCE 的醫療比重大，所以 CPI 通常比 PCE 高一些。'],
     unrate: ['美國勞工統計局每月訪問約 6 萬戶家庭，算出「想工作、有在找、但沒工作」的人占勞動力的比例。通常在每月第一個週五公布。',
       '景氣好壞、企業招不招人。放棄找工作的人不算失業，所以失業率有時會「假性下降」。',
-      '失業率低 → 企業搶人 → 時薪上漲 → 服務業漲價 → 核心通膨上升。失業率開始明顯上升時，聯準會就會轉向擔心經濟、傾向降息。'],
+      '失業率低 → 企業搶人 → 時薪上漲 → 服務業漲價 → 核心通膨上升。失業率開始明顯上升時，聯準會就會轉向擔心經濟、傾向降息；財經界公認的「薩姆法則」（近 3 個月平均比過去一年低點上升 0.5 個百分點以上）是重要的衰退與降息警訊。'],
     nfp: ['和失業率同一天由勞工統計局公布，但來自另一份調查：訪問約 12 萬家企業和政府機關，統計薪資名冊上增加了多少工作。不包含農業和自營業者。',
       '企業的招聘意願和景氣。單月數字常在之後兩個月被大幅修正，所以看 3 個月平均比較可靠。',
       '和失業率來自不同的調查，所以兩者方向偶爾會相反。新增就業多 → 就業市場緊 → 薪資上漲壓力大。'],
@@ -361,9 +361,13 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyFrwrgPj64DXtLp8IIaajtoC
       l1.appendChild(nm);
       var v = el('span', 'v', x.display); v.title = x.period; l1.appendChild(v);
       l1.appendChild(spark(x));
-      var bCls = x.badge ? x.badge.cls : (x.signal > 0 ? 'up' : x.signal < 0 ? 'dn' : 'nu');
-      var bTxt = x.badge ? x.badge.text : (x.signal > 0 ? '偏升息' : x.signal < 0 ? '偏降息' : '中性');
-      l1.appendChild(el('span', 's ' + bCls, bTxt));
+      if (x.badge === null) {
+        l1.appendChild(el('span', 's empty', ''));
+      } else {
+        var bCls = x.badge ? x.badge.cls : (x.signal > 0 ? 'up' : x.signal < 0 ? 'dn' : 'nu');
+        var bTxt = x.badge ? x.badge.text : (x.signal > 0 ? '偏升息' : x.signal < 0 ? '偏降息' : '中性');
+        l1.appendChild(el('span', 's ' + bCls, bTxt));
+      }
       row.appendChild(l1);
       row.appendChild(line2(x));
       var big = el('div', 'big'), bc = bigChart(x);

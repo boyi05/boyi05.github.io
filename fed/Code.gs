@@ -48,20 +48,20 @@ var RELEASE_TYPE = { core_pce: 'PCE', core_cpi: 'CPI', unrate: '就業', nfp: '�
 
 var DEFAULT_RULES = [
   ['key', '指標', '縮寫', '權重', '偏升息門檻', '偏降息門檻', '說明（改門檻後說明會自動更新在網頁上）'],
-  ['core_pce', '核心 PCE', 'Core PCE', 2, 2.5, 2.5, '年增率高於升息門檻、且 3 個月內沒有明顯下降（降幅小於 0.3）→ 偏升息；低於降息門檻且比 3 個月前低 → 偏降息'],
-  ['core_cpi', '核心 CPI', 'Core CPI', 1, 0.25, 0.17, '月增率 3 個月平均高於升息門檻 → 偏升息；低於降息門檻 → 偏降息'],
-  ['unrate', '失業率', 'UR', 2, 0, 0.3, '低於自然失業率（CBO 估計）且沒有比 3 個月前高 → 偏升息（就業夠好，有升息空間）；比 3 個月前高出降息門檻以上 → 偏降息（就業轉弱）'],
-  ['nfp', '非農', 'NFP', 1, 150, 50, '新增就業 3 個月平均（千人）高於升息門檻 → 偏升息；低於降息門檻 → 偏降息'],
+  ['core_pce', '核心 PCE', 'Core PCE', 0, 2.0, 2.0, '聯準會官方長期通膨目標 2%：高於 2% → 高於2%；小於等於 2% → 達標（僅對照官方目標，不直接判定升降息）'],
+  ['core_cpi', '核心 CPI', 'Core CPI', 0, 0.17, 0.17, '月增率 3 個月平均對照年化 2%（0.17%）：高於 0.17% → 高於2%；小於等於 0.17% → 達標（不直接判定升降息）'],
+  ['unrate', '失業率', 'UR', 2, 0, 0.5, '低於自然失業率（CBO 估計）且沒有比 3 個月前高 → 偏升息；觸發薩姆法則（3 個月平均比過去 12 個月最低點上升 ≥ 0.5 個百分點）→ 偏降息'],
+  ['nfp', '非農', 'NFP', 0, '', '', '沒有公認固定升降息門檻，僅呈現數據、3 個月平均與市場預期'],
   ['ahe', '時薪年增', 'AHE', 1, 3.5, 3.0, '年增率高於升息門檻 → 偏升息；低於降息門檻 → 偏降息'],
-  ['icsa', '初領失業金', 'ICSA', 1, 210, 250, '4 週平均（千人）低於升息門檻且沒有上升 → 偏升息（裁員少、就業緊）；高於降息門檻或比 3 個月前多 3 萬人以上 → 偏降息（裁員增加）'],
-  ['wti', '油價', 'WTI', 1, 10, -10, '比 3 個月前漲超過升息門檻 % → 偏升息；跌超過降息門檻 % → 偏降息'],
+  ['icsa', '初領失業金', 'ICSA', 0, '', '', '沒有公認固定升降息門檻，僅呈現每週人數、4 週平均與市場預期'],
+  ['wti', '油價', 'WTI', 0, '', '', '沒有公認固定升降息門檻，僅呈現每日價格、一年平均與走勢'],
   ['spx', '標普 500', 'SPX', 0, 20, -20, '市場公認牛熊定義（僅供觀察，不直接判定升降息）：牛市中自波段高點跌超過 20% 轉熊市；熊市中自波段低點漲超過 20% 轉牛市'],
   ['nfci', '金融情勢', 'NFCI', 1, '', 0, '芝加哥聯準銀行官方定義：大於 0 代表金融環境比歷史平均緊縮（市場出現壓力）→ 偏降息；小於等於 0 → 中性'],
   ['taylor', '泰勒法則', 'Taylor', 1, 0.5, -0.5, '建議利率比實際利率高出升息門檻以上 → 偏升息；低於降息門檻 → 偏降息'],
-  ['fed_rate', '聯邦基金利率', 'Fed Rate', 1, 0.25, -0.25, '目前目標上限比 3 個月前高出升息門檻（1 碼）以上 → 偏升息（處於升息趨勢）；低於降息門檻 → 偏降息（處於降息趨勢）'],
-  ['us2y', '2 年期公債', 'US2Y', 1, 0.25, -0.25, '殖利率比目前目標利率上限高出升息門檻（1 碼）以上 → 偏升息（市場預期升息）；低於降息門檻 → 偏降息（市場預期降息）'],
-  ['pce', '整體 PCE', 'PCE', 1, 2.5, 2.5, '年增率高於升息門檻、且 3 個月內沒有明顯下降（降幅小於 0.3）→ 偏升息；低於降息門檻且比 3 個月前低 → 偏降息'],
-  ['ppi', '生產者物價', 'PPI', 1, 3.0, 2.0, '年增率高於升息門檻且 3 個月內未明顯回落（降幅小於 0.5）→ 偏升息；低於降息門檻 → 偏降息']
+  ['fed_rate', '聯邦基金利率', 'Fed Rate', 0, 0.25, -0.25, '客觀標示近 3 個月實際利率變動：升息達 1 碼（0.25%）以上 → 升息中；降息達 1 碼以上 → 降息中；未變動 → 不變'],
+  ['us2y', '2 年期公債', 'US2Y', 1, 0.25, -0.25, '殖利率高於目前目標利率上限 1 碼（0.25%）以上 → 偏升息（市場定價升息）；低於目標利率下限 1 碼以上 → 偏降息（市場定價降息）'],
+  ['pce', '整體 PCE', 'PCE', 0, 2.0, 2.0, '聯準會官方長期通膨目標 2%：高於 2% → 高於2%；小於等於 2% → 達標（僅對照官方目標，不直接判定升降息）'],
+  ['ppi', '生產者物價', 'PPI', 0, '', '', '沒有公認固定升降息門檻，僅呈現年增率與市場預期']
 ];
 
 var DEFAULT_SETTINGS = [
@@ -195,15 +195,20 @@ function ensureSheet_(ss, name, rows) {
   return sh;
 }
 
-/** 程式更新規則邏輯後，把「規則」分頁的說明欄同步成新版（不動你改過的門檻和權重） */
+/** 程式更新規則邏輯後，把「規則」分頁的說明欄同步成新版（不動你改過的門檻和權重；若是舊版預設門檻則自動升級） */
 function syncRuleNotes_(ss) {
   var sh = ss.getSheetByName('規則'), rows = sh.getDataRange().getValues();
+  var legacy = {
+    core_pce: [2.5, 2.5], pce: [2.5, 2.5], core_cpi: [0.25, 0.17], unrate: [0, 0.3],
+    nfp: [150, 50], icsa: [210, 250], wti: [10, -10], ppi: [3, 2], spx: ['', -10], fed_rate: [0.25, -0.25]
+  };
+  function eq_(a, b) { return b === '' ? String(a).trim() === '' : (String(a).trim() !== '' && Number(a) === b); }
   DEFAULT_RULES.slice(1).forEach(function (d) {
     var found = false;
     for (var i = 1; i < rows.length; i++) if (rows[i][0] === d[0]) {
       sh.getRange(i + 1, 7).setValue(d[6]);
-      // 標普 500 改為公認牛熊規則（±20%）：若仍是舊預設值（空白 / -10）則一併升級
-      if (d[0] === 'spx' && String(rows[i][4]).trim() === '' && Number(rows[i][5]) === -10) {
+      var old = legacy[d[0]];
+      if (old && eq_(rows[i][4], old[0]) && eq_(rows[i][5], old[1])) {
         sh.getRange(i + 1, 4, 1, 3).setValues([[d[3], d[4], d[5]]]);
       }
       found = true;
@@ -455,40 +460,49 @@ function buildDashboard(data, rules, settings, schedule, forecasts, now, old) {
     return info;
   }
 
-  // 1. 核心 PCE
+  // 1. 核心 PCE（僅對照聯準會 2% 官方目標，不直接判定升降息）
   safe('core_pce', function () {
     var c = R('core_pce'), L = corePceY[corePceY.length - 1], p3 = atOrBefore_(corePceY, addMonths_(L.m, -3));
-    var s = sig_(L.v > c.hike && L.v - p3 > -0.3, L.v < c.cut && L.v < p3);
-    return { name: c.name, abbr: c.abbr, display: pct_(L.v, 1), period: mLabel_(L.m), weight: c.weight, signal: s,
-      rule: '年增率 ' + pct_(L.v, 1) + '（3 個月前 ' + pct_(p3, 1) + '，目標 2%）。規則：高於 ' + c.hike + '% 且 3 個月內沒有明顯下降 → 偏升息；低於 ' + c.cut + '% 且下降 → 偏降息',
+    var target = c.hike !== null ? c.hike : 2.0;
+    var badge = L.v > target ? { text: '高於2%', cls: 'up' } : { text: '達標', cls: 'dn' };
+    return { name: c.name, abbr: c.abbr, display: pct_(L.v, 1), period: mLabel_(L.m), weight: c.weight, signal: 0, badge: badge,
+      rule: '年增率 ' + pct_(L.v, 1) + '（3 個月前 ' + pct_(p3, 1) + '）。聯準會官方長期通膨目標為 ' + target + '%：高於 ' + target + '% → 高於2%；小於等於 ' + target + '% → 達標（僅對照官方目標，不直接判定升降息）',
       spark: { type: 'line', ref: 2, pts: lastN_(corePceY, 13).map(function (x) { return [x.m, r_(x.v, 2)]; }) }, release: releaseInfo('core_pce') };
   });
-  // 2. 核心 CPI
+  // 2. 核心 CPI（月增 3 個月平均對照年化 2%，不直接判定升降息）
   safe('core_cpi', function () {
     var c = R('core_cpi'), L = cpiM[cpiM.length - 1];
     var avg3 = lastN_(cpiM, 3).reduce(function (a, x) { return a + x.v; }, 0) / 3;
-    var s = sig_(avg3 > c.hike, avg3 < c.cut);
-    return { name: c.name, abbr: c.abbr, display: pct_(L.v, 2), period: mLabel_(L.m), weight: c.weight, signal: s,
-      rule: '最新月增 ' + pct_(L.v, 2) + '，3 個月平均 ' + pct_(avg3, 2) + '。規則：平均高於 ' + c.hike + '% → 偏升息；低於 ' + c.cut + '%（約年化 2%）→ 偏降息',
+    var target = c.cut !== null ? c.cut : 0.17;
+    var badge = avg3 > target ? { text: '高於2%', cls: 'up' } : { text: '達標', cls: 'dn' };
+    return { name: c.name, abbr: c.abbr, display: pct_(L.v, 2), period: mLabel_(L.m), weight: c.weight, signal: 0, badge: badge,
+      rule: '最新月增 ' + pct_(L.v, 2) + '，3 個月平均 ' + pct_(avg3, 2) + '。對照聯準會 2% 目標換算月增率（約 ' + target + '%）：高於 ' + target + '% → 高於2%；小於等於 ' + target + '% → 達標（不直接判定升降息）',
       spark: { type: 'bar', ref: null, pts: lastN_(cpiM, 12).map(function (x) { return [x.m, r_(x.v, 2)]; }) }, release: releaseInfo('core_cpi') };
   });
-  // 3. 失業率
+  // 3. 失業率（自然失業率 + 薩姆法則）
   safe('unrate', function () {
     var c = R('unrate'), L = ur[ur.length - 1], p3 = atOrBefore_(ur, addMonths_(L.m, -3)), d = r_(L.v - p3, 2);
     var nr = (data.NROU || []).map(function (x) { return { m: ym_(x.d), v: x.v }; });
     var nat = atOrBefore_(nr, L.m);
-    var s = sig_(nat !== null && L.v < nat - c.hike && d <= 0, d >= c.cut);
+    // 薩姆法則：當月 3 個月平均 − 前 12 個月內最低 3 個月平均 ≥ 0.50 個百分點
+    var ma3 = [];
+    for (var i = 2; i < ur.length; i++) ma3.push((ur[i - 2].v + ur[i - 1].v + ur[i].v) / 3);
+    var curMa3 = ma3[ma3.length - 1];
+    var prev12 = ma3.slice(Math.max(0, ma3.length - 13), ma3.length - 1);
+    var min12 = prev12.length ? Math.min.apply(null, prev12) : curMa3;
+    var sahm = r_(curMa3 - min12, 2);
+    var sahmAt = c.cut !== null ? c.cut : 0.5;
+    var s = sig_(nat !== null && L.v < nat - c.hike && d <= 0, sahm >= sahmAt);
     return { name: c.name, abbr: c.abbr, display: pct_(L.v, 1), period: mLabel_(L.m), weight: c.weight, signal: s,
-      rule: '失業率 ' + pct_(L.v, 1) + '（3 個月前 ' + pct_(p3, 1) + '，自然失業率約 ' + pct_(nat, 1) + '）。規則：低於自然失業率且沒有上升 → 偏升息（就業夠好，有升息空間）；比 3 個月前高出 ' + c.cut + ' 以上 → 偏降息（就業轉弱）',
+      rule: '失業率 ' + pct_(L.v, 1) + '（3 個月平均 ' + pct_(curMa3, 2) + '，自然失業率約 ' + pct_(nat, 1) + '，薩姆指標 ' + (sahm >= 0 ? '+' : '') + sahm.toFixed(2) + '）。規則：低於自然失業率且沒有上升 → 偏升息；觸發薩姆法則（3 個月平均比過去 12 個月低點高出 ' + sahmAt.toFixed(2) + ' 以上）→ 偏降息',
       spark: { type: 'line', ref: null, pts: lastN_(ur, 13).map(function (x) { return [x.m, x.v]; }) }, release: releaseInfo('unrate') };
   });
-  // 4. 非農
+  // 4. 非農（無公認固定升降息門檻，僅呈現數據與市場預期）
   safe('nfp', function () {
     var c = R('nfp'), L = nfp[nfp.length - 1];
     var avg3 = lastN_(nfp, 3).reduce(function (a, x) { return a + x.v; }, 0) / 3;
-    var s = sig_(avg3 > c.hike, avg3 < c.cut);
-    return { name: c.name, abbr: c.abbr, display: wan_(L.v), period: mLabel_(L.m), weight: c.weight, signal: s,
-      rule: '最新 ' + wan_(L.v) + '，3 個月平均 ' + wan_(avg3) + '。規則：平均高於 ' + wan_(c.hike) + ' → 偏升息；低於 ' + wan_(c.cut) + ' → 偏降息',
+    return { name: c.name, abbr: c.abbr, display: wan_(L.v), period: mLabel_(L.m), weight: c.weight, signal: 0, badge: null,
+      rule: '最新 ' + wan_(L.v) + '，3 個月平均 ' + wan_(avg3) + '。此項沒有公認的固定升降息門檻，僅呈現數據與市場預期供對照觀察',
       spark: { type: 'bar', ref: null, pts: lastN_(nfp, 12).map(function (x) { return [x.m, Math.round(x.v)]; }) }, release: releaseInfo('nfp') };
   });
   // 5. 時薪
@@ -499,7 +513,7 @@ function buildDashboard(data, rules, settings, schedule, forecasts, now, old) {
       rule: '年增率 ' + pct_(L.v, 1) + '。規則：高於 ' + c.hike + '% → 偏升息；低於 ' + c.cut + '% → 偏降息',
       spark: { type: 'line', ref: null, pts: lastN_(aheY, 13).map(function (x) { return [x.m, r_(x.v, 2)]; }) }, release: releaseInfo('ahe') };
   });
-  // 6. 初領失業金（每週）
+  // 6. 初領失業金（每週，無公認固定升降息門檻，僅呈現數據與市場預期）
   safe('icsa', function () {
     var c = R('icsa'), n = icsaK.length, L = icsaK[n - 1];
     var avg4 = lastN_(icsaK, 4).reduce(function (t, x) { return t + x.v; }, 0) / Math.min(4, n);
@@ -507,24 +521,21 @@ function buildDashboard(data, rules, settings, schedule, forecasts, now, old) {
     icsaK.forEach(function (x, i) { if (x.d <= t3) idx3 = i; });
     var p3Slice = idx3 >= 3 ? icsaK.slice(idx3 - 3, idx3 + 1) : icsaK.slice(0, Math.max(1, idx3 + 1));
     var avg3m = p3Slice.reduce(function (t, x) { return t + x.v; }, 0) / p3Slice.length;
-    var diff3m = r_(avg4 - avg3m, 1);
-    var s = sig_(c.hike !== null && avg4 < c.hike && diff3m <= 10, (c.cut !== null && avg4 > c.cut) || diff3m >= 30);
     var pts = lastN_(icsaK, 52).map(function (x) { return [x.d, Math.round(x.v)]; });
-    return { name: c.name, abbr: c.abbr, display: wanNum_(L.v), period: Number(L.d.slice(5, 7)) + '/' + Number(L.d.slice(8, 10)), weight: c.weight, signal: s,
-      rule: '最新 ' + wanNum_(L.v) + '，4 週平均 ' + wanNum_(avg4) + '（3 個月前約 ' + wanNum_(avg3m) + '）。規則：4 週平均低於 ' + wanNum_(c.hike) + ' 且沒明顯上升 → 偏升息；高於 ' + wanNum_(c.cut) + ' 或 3 個月增加 3 萬人以上 → 偏降息',
+    return { name: c.name, abbr: c.abbr, display: wanNum_(L.v), period: Number(L.d.slice(5, 7)) + '/' + Number(L.d.slice(8, 10)), weight: c.weight, signal: 0, badge: null,
+      rule: '最新 ' + wanNum_(L.v) + '，4 週平均 ' + wanNum_(avg4) + '（3 個月前約 ' + wanNum_(avg3m) + '）。此項沒有公認的固定升降息門檻，僅呈現每週趨勢與市場預期供觀察',
       spark: { type: 'line', ref: null, pts: pts }, release: releaseInfo('icsa'), note: '每週公布' };
   });
-  // 6. 油價
+  // 6. 油價（無公認固定升降息門檻，僅呈現走勢）
   safe('wti', function () {
     var c = R('wti'), a = data.DCOILWTICO, L = a[a.length - 1];
     var t3 = new Date(new Date(L.d).getTime() - 91 * 864e5).toISOString().slice(0, 10), p3 = null;
     a.forEach(function (x) { if (x.d <= t3) p3 = x.v; });
     var chg = (L.v / p3 - 1) * 100;
-    var s = sig_(c.hike !== null && chg >= c.hike, c.cut !== null && chg <= c.cut);
     var mEnd = {}; a.forEach(function (x) { mEnd[ym_(x.d)] = x.v; });
     var pts = lastN_(Object.keys(mEnd).sort().map(function (k) { return [k, r_(mEnd[k], 1)]; }), 13);
-    return { name: c.name, abbr: c.abbr, display: '$' + L.v.toFixed(1), period: Number(L.d.slice(5, 7)) + '/' + Number(L.d.slice(8, 10)), weight: c.weight, signal: s,
-      rule: '比 3 個月前 ' + (chg >= 0 ? '+' : '') + chg.toFixed(1) + '%。規則：漲超過 ' + c.hike + '% → 偏升息；跌超過 ' + Math.abs(c.cut) + '% → 偏降息',
+    return { name: c.name, abbr: c.abbr, display: '$' + L.v.toFixed(1), period: Number(L.d.slice(5, 7)) + '/' + Number(L.d.slice(8, 10)), weight: c.weight, signal: 0, badge: null,
+      rule: '目前 $' + L.v.toFixed(1) + '，比 3 個月前 ' + (chg >= 0 ? '+' : '') + chg.toFixed(1) + '%。油價波動大且聯準會主要看核心通膨，沒有固定升降息門檻，僅呈現走勢供觀察',
       spark: { type: 'line', ref: null, pts: pts }, note: '每日更新・沒有市場預期' };
   });
   // 7. 標普 500（市場公認 ±20% 牛熊切換定義，僅有牛市／熊市，不直接判定升降息）
@@ -591,47 +602,51 @@ function buildDashboard(data, rules, settings, schedule, forecasts, now, old) {
       spark: { type: 'line', ref: r_(E, 2), pts: pts }, note: '實際利率 ' + pct_(E, 2) + '・依公式自算' };
   });
 
-  // 10. 聯邦基金目標利率
+  // 10. 聯邦基金目標利率（客觀標示近 3 個月實際利率變動，不判定未來方向）
   safe('fed_rate', function () {
     var c = R('fed_rate'), hiA = data.DFEDTARU, loA = data.DFEDTARL;
     var Lh = hiA[hiA.length - 1], Ll = loA[loA.length - 1];
     var t3 = new Date(new Date(Lh.d).getTime() - 91 * 864e5).toISOString().slice(0, 10), p3 = Lh.v;
     hiA.forEach(function (x) { if (x.d <= t3) p3 = x.v; });
     var chg = r_(Lh.v - p3, 2);
-    var s = sig_(c.hike !== null && chg >= c.hike, c.cut !== null && chg <= c.cut);
+    var hikeAt = c.hike !== null ? c.hike : 0.25, cutAt = c.cut !== null ? c.cut : -0.25;
+    var badge = chg >= hikeAt ? { text: '升息中', cls: 'up' } : chg <= cutAt ? { text: '降息中', cls: 'dn' } : { text: '不變', cls: 'nu' };
     var mEnd = {}; hiA.forEach(function (x) { mEnd[ym_(x.d)] = x.v; });
     var pts = lastN_(Object.keys(mEnd).sort().map(function (k) { return [k, r_(mEnd[k], 2)]; }), 13);
-    return { name: c.name, abbr: c.abbr, display: pct_(Lh.v, 2), period: Number(Lh.d.slice(5, 7)) + '/' + Number(Lh.d.slice(8, 10)), weight: c.weight, signal: s,
-      rule: '目標區間 ' + pct_(Ll.v, 2) + '～' + pct_(Lh.v, 2) + '，比 3 個月前 ' + (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%。規則：3 個月內升息達 ' + c.hike + '% 以上 → 偏升息；降息達 ' + Math.abs(c.cut) + '% 以上 → 偏降息；未變動 → 中性',
+    return { name: c.name, abbr: c.abbr, display: pct_(Lh.v, 2), period: Number(Lh.d.slice(5, 7)) + '/' + Number(Lh.d.slice(8, 10)), weight: c.weight, signal: 0, badge: badge,
+      rule: '目標區間 ' + pct_(Ll.v, 2) + '～' + pct_(Lh.v, 2) + '，比 3 個月前 ' + (chg >= 0 ? '+' : '') + chg.toFixed(2) + '%。依近 3 個月實際利率變動客觀標示：升息達 1 碼（' + hikeAt + '%）以上 → 升息中；降息達 1 碼以上 → 降息中；未變動 → 不變',
       spark: { type: 'line', ref: null, pts: pts }, note: '目標區間 ' + pct_(Ll.v, 2) + '～' + pct_(Lh.v, 2) + '・每日更新' };
   });
-  // 11. 2 年期公債殖利率
+  // 11. 2 年期公債殖利率（對稱比對目標利率上限／下限 ±1 碼）
   safe('us2y', function () {
     var c = R('us2y'), a = data.DGS2, L = a[a.length - 1];
-    var hiA = data.DFEDTARU || [], targetHi = hiA.length ? hiA[hiA.length - 1].v : L.v;
-    var gap = r_(L.v - targetHi, 2);
-    var s = sig_(c.hike !== null && gap >= c.hike, c.cut !== null && gap <= c.cut);
+    var hiA = data.DFEDTARU || [], loA = data.DFEDTARL || [];
+    var targetHi = hiA.length ? hiA[hiA.length - 1].v : L.v;
+    var targetLo = loA.length ? loA[loA.length - 1].v : targetHi;
+    var gapHi = r_(L.v - targetHi, 2), gapLo = r_(L.v - targetLo, 2);
+    var s = sig_(c.hike !== null && gapHi >= c.hike, c.cut !== null && gapLo <= c.cut);
     var mEnd = {}; a.forEach(function (x) { mEnd[ym_(x.d)] = x.v; });
     var pts = lastN_(Object.keys(mEnd).sort().map(function (k) { return [k, r_(mEnd[k], 2)]; }), 13);
-    var diffTxt = (gap >= 0 ? '高於目標上限 ' : '低於目標上限 ') + Math.abs(gap).toFixed(2) + '%';
+    var diffTxt = L.v > targetHi ? '高於目標上限 ' + gapHi.toFixed(2) + '%'
+      : L.v < targetLo ? '低於目標下限 ' + Math.abs(gapLo).toFixed(2) + '%' : '落在目標區間內';
     return { name: c.name, abbr: c.abbr, display: pct_(L.v, 2), period: Number(L.d.slice(5, 7)) + '/' + Number(L.d.slice(8, 10)), weight: c.weight, signal: s,
-      rule: '殖利率 ' + pct_(L.v, 2) + '，目前目標上限 ' + pct_(targetHi, 2) + '（差 ' + (gap >= 0 ? '+' : '') + gap.toFixed(2) + '%）。規則：高於目標上限達 ' + c.hike + '% 以上 → 偏升息；低於 ' + c.cut + '% 以下 → 偏降息',
+      rule: '殖利率 ' + pct_(L.v, 2) + '，目前目標區間 ' + pct_(targetLo, 2) + '～' + pct_(targetHi, 2) + '（' + diffTxt + '）。規則：高於目標上限達 ' + c.hike + '%（1 碼）以上 → 偏升息；低於目標下限達 ' + Math.abs(c.cut) + '%（1 碼）以上 → 偏降息',
       spark: { type: 'line', ref: r_(targetHi, 2), pts: pts }, note: '市場預期的未來利率・' + diffTxt };
   });
-  // 12. 整體 PCE
+  // 12. 整體 PCE（僅對照聯準會 2% 官方目標，不直接判定升降息）
   safe('pce', function () {
     var c = R('pce'), L = pceY[pceY.length - 1], p3 = atOrBefore_(pceY, addMonths_(L.m, -3));
-    var s = sig_(L.v > c.hike && L.v - p3 > -0.3, L.v < c.cut && L.v < p3);
-    return { name: c.name, abbr: c.abbr, display: pct_(L.v, 1), period: mLabel_(L.m), weight: c.weight, signal: s,
-      rule: '年增率 ' + pct_(L.v, 1) + '（3 個月前 ' + pct_(p3, 1) + '，目標 2%）。規則：高於 ' + c.hike + '% 且 3 個月內沒有明顯下降 → 偏升息；低於 ' + c.cut + '% 且下降 → 偏降息',
+    var target = c.hike !== null ? c.hike : 2.0;
+    var badge = L.v > target ? { text: '高於2%', cls: 'up' } : { text: '達標', cls: 'dn' };
+    return { name: c.name, abbr: c.abbr, display: pct_(L.v, 1), period: mLabel_(L.m), weight: c.weight, signal: 0, badge: badge,
+      rule: '年增率 ' + pct_(L.v, 1) + '（3 個月前 ' + pct_(p3, 1) + '）。聯準會官方長期通膨目標為 ' + target + '%：高於 ' + target + '% → 高於2%；小於等於 ' + target + '% → 達標（僅對照官方目標，不直接判定升降息）',
       spark: { type: 'line', ref: 2, pts: lastN_(pceY, 13).map(function (x) { return [x.m, r_(x.v, 2)]; }) }, note: '年增率・含食物和能源', release: releaseInfo('pce') };
   });
-  // 13. 生產者物價 PPI
+  // 13. 生產者物價 PPI（無公認固定目標，僅呈現數據與市場預期）
   safe('ppi', function () {
     var c = R('ppi'), L = ppiY[ppiY.length - 1], p3 = atOrBefore_(ppiY, addMonths_(L.m, -3));
-    var s = sig_(L.v > c.hike && L.v - p3 > -0.5, L.v < c.cut);
-    return { name: c.name, abbr: c.abbr, display: pct_(L.v, 1), period: mLabel_(L.m), weight: c.weight, signal: s,
-      rule: '年增率 ' + pct_(L.v, 1) + '（3 個月前 ' + pct_(p3, 1) + '）。規則：高於 ' + c.hike + '% 且未明顯回落 → 偏升息；低於 ' + c.cut + '% → 偏降息',
+    return { name: c.name, abbr: c.abbr, display: pct_(L.v, 1), period: mLabel_(L.m), weight: c.weight, signal: 0, badge: null,
+      rule: '年增率 ' + pct_(L.v, 1) + '（3 個月前 ' + pct_(p3, 1) + '）。聯準會未對生產者物價設定固定目標，僅呈現上游物價趨勢與市場預期供觀察',
       spark: { type: 'line', ref: null, pts: lastN_(ppiY, 13).map(function (x) { return [x.m, r_(x.v, 2)]; }) }, note: '年增率・生產端成本', release: releaseInfo('ppi') };
   });
 
