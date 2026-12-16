@@ -58,7 +58,8 @@ input.amt{font-size:24px;font-weight:700;text-align:right}
 .toggle{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:14px}
 .sw{width:46px;height:28px;border-radius:99px;background:#d6dbe3;border:0;position:relative;padding:0}.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}
 .sw.on{background:var(--green)}.sw.on::after{left:21px}
-.hero2{background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff}.hero2 .mu{color:#e7ffe9}.bal2{font-size:30px;font-weight:700}
+.hero2{background:linear-gradient(135deg,#16a34a,#22c55e);color:#fff}.hero2 .mu{color:#e7ffe9}.hero2.neg{background:linear-gradient(135deg,#dc2626,#ef4444)}.hero2.neg .mu{color:#ffe4e6}.bal2{font-size:30px;font-weight:700}
+.snum{display:flex;gap:6px;align-items:stretch}.snum input{flex:1;min-width:0}.snum .sgn{flex:none;width:44px;padding:0;font-size:20px;font-weight:700;display:flex;align-items:center;justify-content:center}.snum .sgn.neg{background:#ffe4e6;color:var(--red)}.snum .sgn.pos{background:#e4f6ea;color:var(--green)}.snh{font-size:12px;margin-top:3px;min-height:17px}
 .prog{height:6px;background:var(--line);border-radius:99px;overflow:hidden;margin:6px 0 4px}.prog i{display:block;height:100%;background:var(--blue)}
 .dep{padding:8px 0;border-bottom:1px solid var(--line)}.dep:last-child{border:0}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
@@ -168,7 +169,7 @@ function addMonths(s,m){const p=s.split('-').map(Number);const last=new Date(p[0
   return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 const EMO={'飲食':'🍔','日常':'🧻','交通':'🚌','娛樂':'🎮','學費':'📚','醫療':'💊','通訊':'📱','其他':'📦','衣鞋':'👕','水電油':'⛽','學習':'✏️','膽膽':'🦔'};
 const em=c=>EMO[c]||'🔹';
-const TYPE={'獎金':'🎁','花錢':'🛒','存定存':'📦','領定存':'🔓','利息':'✨','市集買入':'🏝️','市集賣出':'💰','市集退款':'↩️','轉帳轉出':'📤','轉帳收到':'📥'};
+const TYPE={'獎金':'🎁','花錢':'🛒','存定存':'📦','領定存':'🔓','利息':'✨','處罰':'⚠️','市集買入':'🏝️','市集賣出':'💰','市集退款':'↩️','轉帳轉出':'📤','轉帳收到':'📥'};
 const PAL={"K": "#16182e", "W": "#f4f4f4", "B": "#a0522d", "R": "#e63946", "S": "#c9d1dc", "O": "#ff8c2b", "P": "#ff9fb8", "G": "#9aa0aa", "Y": "#ffd23f", "T": "#d9a066", "L": "#cdb8ff"};
 const SPR={"城堡": ["#5fb8ff", "................/..K.K.K..K.K.K../..KWKWK..KWKWK../..KWWWK..KWWWK../..KWWWKKKKWWWK../..KWWWWWWWWWWK../..KWWKWWWWKWWK../..KWWKWWWWKWWK../..KWWWWWWWWWWK../..KWWWWKKWWWWK../..KWWWKBBKWWWK../..KWWKBBBBKWWK../..KWWKBBBBKWWK../..KKKKKKKKKKKK../................/................"], "騎士": ["#ff6b5e", ".......RR......./......RRRR....../.......RR......./.....KKKKKK...../....KSSSSSSK..../...KSSSSSSSSK.../...KSSSSSSSSK.../...KKKKKKKKKK.../...KSKKKKKKSK.../...KSSSSSSSSK.../...KSSKSSKSSK.../...KSSKSSKSSK.../...KSSSSSSSSK.../....KSSSSSSK..../.....KKKKKK...../................"], "狐狸": ["#58c45a", "................/..KK........KK../..KOK......KOK../..KOOK....KOOK../..KOOOKKKKOOOK../..KOOOOOOOOOOK../.KOOOOOOOOOOOOK./.KOOKKOOOOKKOOK./.KOOOOOOOOOOOOK./.KWWOOOOOOOOWWK./..KWWWOOOOWWWK../...KWWWKKWWWK.../....KWWWWWWK..../.....KKWWKK...../.......KK......./................"], "兔子": ["#ffd43b", "....KK....KK..../...KWK....KWK.../...KPK....KPK.../...KPK....KPK.../...KPK....KPK.../...KWK....KWK.../..KKWWKKKKWWKK../.KWWWWWWWWWWWWK./.KWWWWWWWWWWWWK./.KWWKKWWWWKKWWK./.KWWWWWWWWWWWWK./.KPPWWWKKWWWPPK./.KWWWWWKKWWWWWK./..KWWWWWWWWWWK../...KKKKKKKKKK.../................"], "熊貓": ["#ff9ecb", "................/..KKK......KKK../.KKKKKKKKKKKKKK./.KKKWWWWWWWWKKK./..KWWWWWWWWWWK../.KWWKKWWWWKKWWK./.KWKKKKWWKKKKWK./.KWKWKKWWKKWKWK./.KWWKKWWWWKKWWK./.KWWWWWKKWWWWWK./.KWWWWWKKWWWWWK./.KWWWWKWWKWWWWK./..KWWWWWWWWWWK../...KKWWWWWWKK.../.....KKKKKK...../................"], "貓咪": ["#5fb8ff", "................/..K..........K../..KK........KK../..KGK......KGK../..KGGKKKKKKGGK../..KGGGGGGGGGGK../.KGGGGGGGGGGGGK./.KGGKKGGGGKKGGK./.KGGKYGGGGKYGGK./.KGGGGGGGGGGGGK./.KGGGGGKKGGGGGK./KKKGGGGGGGGGGKKK/.KGGGKGGGGKGGGK./..KGGGKKKKGGGK../...KKKKKKKKKK.../................"], "寶箱": ["#ff6b5e", "................/................/...KKKKKKKKKK.../..KBBBBBBBBBBK../.KBBBBBBBBBBBBK./.KBBBBBBBBBBBBK./.KKKKKKKKKKKKKK./.KYYYYYKKYYYYYK./.KBBBBKYYKBBBBK./.KBBBBKYYKBBBBK./.KBBBBBKKBBBBBK./.KBBBBBBBBBBBBK./.KYYYYYYYYYYYYK./.KKKKKKKKKKKKKK./................/................"], "錢袋": ["#58c45a", "................/......KKKK....../.....KTTTTK...../......KTTK....../.....KKKKKK...../....KTTTTTTK..../...KTTTTTTTTK.../..KTTTTYYTTTTK../..KTTTYYYYTTTK../.KTTTTYYTTTTTTK./.KTTTTTYYTTTTTK./.KTTTYYYYTTTTTK./.KTTTTYYTTTTTTK./..KTTTTTTTTTTK../...KKKKKKKKKK.../................"], "柴犬": ["#ffd43b", "................/..KK........KK../.KOOK......KOOK./.KOWOK....KOWOK./.KOOOOKKKKOOOOK./.KOOOOOOOOOOOOK./KOOOOOOOOOOOOOOK/KOOKKOOOOOOKKOOK/KOOOOOOOOOOOOOOK/KOWWWWOKKOWWWWOK/.KWWWWWWWWWWWWK./.KWWWWKWWKWWWWK./..KWWWWKKWWWWK../...KKWWWWWWKK.../.....KKKKKK...../................"], "柯基": ["#5fb8ff", ".KK..........KK./.KOK........KOK./.KOOK......KOOK./.KOPOK....KOPOK./.KOOOOKKKKOOOOK./.KOOOOOWWOOOOOK./KOOOOOOWWOOOOOOK/KOOKKOOWWOOKKOOK/KOOOOOWWWWOOOOOK/KOOWWWWKKWWWWOOK/.KWWWWWWWWWWWWK./.KWWWWKWWKWWWWK./..KWWWWKKWWWWK../...KKWWWWWWKK.../.....KKKKKK...../................"], "小白狗": ["#ff8f8f", "................/....KKKKKKKK..../...KWWWWWWWWK.../.KKWWWWWWWWWWKK./KBBKWWWWWWWWKBBK/KBBKWWWWWWWWKBBK/KBBKWKKWWKKWKBBK/KBBKWKKWWKKWKBBK/KBBKWWWWWWWWKBBK/.KKWWPWKKWPWWKK./...KWWWKKWWWK.../...KWWKWWKWWK.../....KWWWWWWK..../.....KKPPKK...../......KPPK....../.......KK......."], "倉鼠": ["#9fe08f", "................/...KKK....KKK.../..KPOOK..KOOPK../..KOOOKKKKOOOK../...KOOOOOOOOK.../..KOOOOOOOOOOK../.KOOKKOOOOKKOOK./.KOOKKOOOOKKOOK./.KWWOOOKKOOOWWK./.KWPPWWWWWWPPWK./.KWWWWWKKWWWWWK./..KWWWWWWWWWWK../..KWKWWWWWWKWK../...KKKKKKKKKK.../................/................"], "小雞": ["#ff9ecb", "................/.......KK......./......KYYK....../....KKKYYKKK..../...KYYYYYYYYK.../..KYYYYYYYYYYK../..KYYKKYYKKYYK../.KYYYKKYYKKYYYK./.KYPYYYOOYYYPYK./.KYYYYOOOOYYYYK./.KYYYYYOOYYYYYK./.KYYYYYYYYYYYYK./..KYYYYYYYYYYK../...KKKKKKKKKK.../.....KO..OK...../....KOO..OOK...."], "雲朵怪": ["#5fb8ff", "................/................/.....KKKK......./....KWWWWK.KK.../..KKWWWWWWKWWK../.KWWWWWWWWWWWWK./KWWWWWWWWWWWWWWK/KWWWKKWWWWKKWWWK/KWWWKKWWWWKKWWWK/KWPPWWWKKWWWPPWK/KWWWWWWWWWWWWWWK/.KWWWWWWWWWWWWK./..KKWWKKKKWWKK../....KK....KK..../................/................"], "小幽靈": ["#ffd43b", "................/.....KKKKKK...../....KLLLLLLK..../...KLLLLLLLLK.../..KLLLLLLLLLLK../..KLLKKLLKKLLK../..KLLKKLLKKLLK../..KLPLLLLLLPLK../..KLLLLKKLLLLK../..KLLLLLLLLLLK../..KLLLLLLLLLLK../..KLLLLLLLLLLK../..KLKLLKKLLKLK../..KK.KK..KK.KK../................/................"], "杯子蛋糕": ["#7fd6ff", ".......RR......./......KRRK....../.....KPPPPK...../....KPPWPPPK..../...KPPPPPPWPK.../..KPWPPPPPPPPK../..KPPPPPWPPPPK../..KKKKKKKKKKKK../...KTBTBTBTBK.../...KTBTBTBTBK.../....KTBTBTBTK.../....KTBTBTBTK.../.....KKKKKKK..../................/................/................"]};
 function sprite(name,size){const d=SPR[name]||SPR['柴犬'];const rows=d[1].split('/');let r='';
@@ -1542,7 +1543,7 @@ async function loadHome(pre){
   <div class="card" onclick="studioOpen()" style="cursor:pointer"><div class="row"><h3>🎨 寵物工作室</h3><span class="mu">›</span></div><div class="mu">大家自己設計的寵物。小孩送出的設計會出現在收件匣，按「上架」商店就買得到。</div></div>
   <div class="card"><h3>🏝️ 小孩們</h3>${S.kids.map(k=>{const g=inb.kids[k]||{};return `<div class="it" onclick="st.kid='${esc(k)}';st.kidView='game';go('kids')"><div class="ic">${av(k,38)}</div>
    <div class="t"><b>${esc(PF(k).nick||k)}</b> <span class="mu">${esc(k)}</span><div class="mu">Lv.${g.lv||1} ${titleOf(g.lv||1)}${g.pending?`・⏳ ${g.pending} 個待審核`:''}</div></div>
-   <div style="text-align:right"><b class="gold">🪙 ${n(g.coins)}</b><div class="mu">💵 ${n(g.ntd)} 元</div></div></div>`}).join('')}</div>`;
+   <div style="text-align:right"><b class="gold">🪙 ${n(g.coins)}</b><div class="${g.ntd<0?'red':'mu'}" style="${g.ntd<0?'font-weight:700':''}">💵 ${n(g.ntd)} 元</div></div></div>`}).join('')}</div>`;
   loadImgs(Object.values(S.profiles).map(p=>p.photo))}
 async function rv(id,ok){const x=INB.items.find(i=>i.id===id);if(!x||RV_BUSY.has(id))return;
   if(!ok&&!await ask(`<h3>退回這一筆？</h3>${esc(x.kid)}：${esc(x.name)}${x.status==='待兌現'?'<br><span class="mu">金幣會還給小孩</span>':''}`,'退回'))return;
@@ -1610,18 +1611,41 @@ async function dlySkip(kid,y){const L=dlyLeft(kid,y);if(!L.length)return;if(!awa
 let pickKids=[];
 function kidPicker(){return `<div class="chips" id="pk">${S.kids.map(k=>`<button type="button" class="chip ${pickKids.includes(k)?'on':''}" onclick="togKid('${esc(k)}',this)">${kidLab(k)}</button>`).join('')}</div>`}
 function togKid(k,el){pickKids=pickKids.includes(k)?pickKids.filter(x=>x!==k):pickKids.concat(k);el.classList.toggle('on')}
+/* 統一正負數輸入法：不鎖純數字鍵盤（iPhone 可直接打 -），旁附 ± 快速切換鈕與中文方向提示 */
+function parseNum(v){const s=String(v==null?'':v).replace(/[ 　,]/g,'').replace(/[－–—]/g,'-').replace(/[＋]/g,'+');if(!s||s==='-'||s==='+')return 0;const x=Number(s);return Number.isFinite(x)?Math.round(x):NaN}
+function snumHtml(id,val,cls){return `<div class="snum"><button type="button" class="sbtn sgn" id="${id}_b" onclick="togSign('${id}')">±</button><input id="${id}" class="${cls||''}" type="text" inputmode="text" value="${val}" oninput="sgnHint('${id}')"></div><div class="snh mu" id="${id}_h"></div>`}
+function togSign(id){const el=$('#'+id);if(!el)return;let s=String(el.value||'').replace(/[ 　,]/g,'').replace(/[－–—]/g,'-').replace(/[＋]/g,'+');
+  if(!s||s==='0')s='-';else if(s==='-')s='';else if(s[0]==='-')s=s.slice(1);else s='-'+s.replace(/^[+]/,'');
+  el.value=s;sgnHint(id);el.focus()}
+function sgnHint(id){const el=$('#'+id),h=$('#'+id+'_h'),b=$('#'+id+'_b');if(!el||!h)return;
+  const raw=String(el.value||'').replace(/[ 　,]/g,'').replace(/[－–—]/g,'-').replace(/[＋]/g,'+'),v=parseNum(raw);
+  if(b){b.classList.toggle('neg',raw[0]==='-'||v<0);b.classList.toggle('pos',v>0)}
+  if(raw==='-'){h.className='snh red';h.textContent='輸入負數（扣除）…'}
+  else if(isNaN(v)){h.className='snh red';h.textContent='請輸入數字（可用 - 代表扣除）'}
+  else if(v>0){h.className='snh plus';h.textContent='＋'+n(v)+'（增加）'}
+  else if(v<0){h.className='snh red';h.textContent='－'+n(-v)+'（扣除）'}
+  else{h.className='snh mu';h.textContent='0（不變）'}}
 // 獎勵、處罰合併成一個視窗，用圖示切換
 let AW={};
 async function awardBox(kind,kid,opt){pickKids=kid?[kid]:[];AW={kind:kind||'獎勵'};opt=opt||{};
   if(!await ask(`<h3>🎁 獎勵 ／ ⚠️ 處罰</h3><div class="chips" id="aw_k"></div><label>給誰</label>${kidPicker()}<label id="aw_nl">名稱</label><input id="aw_n">
-   <div class="two"><div><label id="aw_el">經驗</label><input id="aw_e" type="number" inputmode="numeric" value="0"></div><div><label id="aw_cl">金幣</label><input id="aw_c" type="number" inputmode="numeric" value="0"></div></div>
-   <div class="mu" id="aw_h"></div>`,'確定',undefined,()=>{drawAw();if(opt.name)$('#aw_n').value=opt.name}))return;
-  const r=await run(null,'award',{kids:pickKids,kind:AW.kind,name:$('#aw_n').value,exp:+$('#aw_e').value,coins:+$('#aw_c').value,rmd:opt.rmd&&pickKids.length===1&&pickKids[0]===kid?opt.rmd:undefined});
+   <div class="two"><div><label id="aw_el">經驗</label><input id="aw_e" type="text" inputmode="text" value="0" oninput="awPrev()"></div><div><label id="aw_cl">金幣</label><input id="aw_c" type="text" inputmode="text" value="0" oninput="awPrev()"></div></div>
+   <div id="aw_mBox" class="hidden"><label id="aw_ml">扣台幣（元，從存摺扣、可變負數）</label><input id="aw_m" type="text" inputmode="text" value="0" oninput="awPrev()"></div>
+   <div id="aw_p" style="font-size:13px;font-weight:700;margin-top:8px"></div>
+   <div class="mu" id="aw_h" style="margin-top:4px"></div>`,'確定',undefined,()=>{drawAw();if(opt.name)$('#aw_n').value=opt.name}))return;
+  const pun=AW.kind==='處罰',e=parseNum($('#aw_e').value),c=parseNum($('#aw_c').value),m=pun?parseNum($('#aw_m').value):0;
+  if(isNaN(e)||isNaN(c)||isNaN(m))return toast('請輸入正確數字',1);
+  const r=await run(null,'award',{kids:pickKids,kind:AW.kind,name:$('#aw_n').value,exp:e,coins:c,ntd:pun?Math.abs(m):0,rmd:opt.rmd&&pickKids.length===1&&pickKids[0]===kid?opt.rmd:undefined});
   if(!r)return;if(st.tab==='home')loadHome({inbox:r.inbox});else loadKid()}
+function awPrev(){const p=$('#aw_p');if(!p)return;const pun=AW.kind==='處罰',e=parseNum($('#aw_e').value),c=parseNum($('#aw_c').value),m=pun?parseNum($('#aw_m').value):0;
+  if(isNaN(e)||isNaN(c)||isNaN(m)){p.className='red';p.textContent='請輸入正確數字';return}
+  const L=[];if(pun){if(e)L.push('經驗 -'+n(Math.abs(e)));if(c)L.push('金幣 -'+n(Math.abs(c)));if(m)L.push('台幣 -'+n(Math.abs(m))+' 元');p.className=L.length?'red':'mu';p.textContent=L.length?'將扣除：'+L.join('、'):'請至少填一項要扣的數字（填正數或負數都會當成扣除）'}
+  else{if(e)L.push('經驗 '+(e>0?'+':'')+n(e));if(c)L.push('金幣 '+(c>0?'+':'')+n(c));p.className=L.length?'plus':'mu';p.textContent=L.length?'將發給：'+L.join('、'):''}}
 function drawAw(){const pun=AW.kind==='處罰';chips($('#aw_k'),['獎勵','處罰'],AW.kind,v=>{AW.kind=v;drawAw()},v=>v==='處罰'?'⚠️ 處罰':'🎁 獎勵');
   $('#aw_nl').textContent=pun?'原因':'名稱';$('#aw_n').placeholder=pun?'例如：沒洗碗':'例如：幫忙搬東西';
   $('#aw_el').textContent=pun?'扣經驗':'加經驗';$('#aw_cl').textContent=pun?'扣金幣':'加金幣';
-  $('#aw_h').textContent=pun?'不想扣的就填 0。扣經驗等級會下降，但小島蓋好的東西不會消失。':'';$('#mYes').textContent=pun?'確定處罰':'發出獎勵'}
+  $('#aw_mBox').classList.toggle('hidden',!pun);
+  $('#aw_h').textContent=pun?'不想扣的就填 0。扣經驗等級會下降，但小島蓋好的東西不會消失；扣台幣會直接記在存摺（餘額可變負數，不記爸媽帳本）。':'';$('#mYes').textContent=pun?'確定處罰':'發出獎勵';awPrev()}
 
 /* ===== 記帳 ===== */
 function drawRec(){chips($('#recSeg'),['p','k','r'],st.rec,v=>{st.rec=v;drawRec();if(v==='p')loadRecent();if(v==='r')loadRecur()},v=>({p:'海星家支出',k:'郗芝炘獎金',r:'每月固定支出'})[v]);
@@ -1638,8 +1662,8 @@ async function sendKid(btn){const a=$('#kAmt').value;if(!(a>0))return toast('請
   if(await run(btn,'addChildRecord',{date:$('#kDate').value,kid:st.kKid,type:st.kType,amount:a,cat:st.kCat,note:$('#kNote').value,syncParent:st.sync})!==null){$('#kAmt').value='';$('#kNote').value=''}}
 let delItems={};
 function delBtn(it){const id='d'+Math.random().toString(36).slice(2);delItems[id]=it;return `<button class="del" onclick="delRec('${id}')">🗑️</button>`}
-async function delRec(id){const it=delItems[id];const sync=it.book==='kid'&&it.type==='花錢';
-  if(!await ask(`<h3>確定要刪除嗎？</h3>${it.date}　${esc(it.label||'')}<br>金額 <b>${n(it.amount)}</b> 元${sync?'<br><span class="mu">同步到爸媽帳本的那一筆也會一起刪除。</span>':''}<br><span class="mu">刪除後無法復原。</span>`,'刪除'))return;
+async function delRec(id){const it=delItems[id];const sync=it.book==='kid'&&it.type==='花錢';const showA=it.showAmount!=null?it.showAmount:it.amount;
+  if(!await ask(`<h3>確定要刪除嗎？</h3>${it.date}　${esc(it.label||'')}<br>金額 <b>${showA>0&&it.book==='kid'?'+':''}${n(showA)}</b> 元${sync?'<br><span class="mu">同步到爸媽帳本的那一筆也會一起刪除。</span>':''}<br><span class="mu">刪除後無法復原。</span>`,'刪除'))return;
   if(await run(null,'deleteRecord',{book:it.book,row:it.row,date:it.date,amount:it.amount})===null)return;
   if(st.tab==='rec')loadRecent();if(st.tab==='kids')loadKid();if(st.tab==='stat')loadStats()}
 async function loadRecent(){$('#recentList').innerHTML='<div class="empty">讀取中…</div>';let r;try{r=await call('recentParent')}catch(e){return toast(errMsg(e),1)}
@@ -1662,16 +1686,17 @@ async function editRec(id){const x=delItems[id];ED={cat:x.cat,payer:x.payer||''}
 function drawEd(){chips($('#ed_c'),S.cats,ED.cat,v=>{ED.cat=v;drawEd()},c=>'<b>'+em(c)+'</b>'+esc(c));chips($('#ed_p'),S.parents.concat(['']),ED.payer,v=>{ED.payer=v;drawEd()},v=>v?av(v,22)+' '+esc(PF(v).nick||v):'不指定')}
 
 /* ===== 修改小孩存摺的一筆（只有爸媽） ===== */
-function kidEditBtn(h){const id='k'+Math.random().toString(36).slice(2);delItems[id]=Object.assign({},h,{kid:st.kid});delItems[id+'d']={book:'kid',type:h.type,row:h.row,date:h.date,amount:h.raw,label:st.kid+' '+h.type};return `<button class="del" onclick="editKidRec('${id}')">✏️</button>`}
+function kidEditBtn(h){const id='k'+Math.random().toString(36).slice(2);delItems[id]=Object.assign({},h,{kid:st.kid});delItems[id+'d']={book:'kid',type:h.type,row:h.row,date:h.date,amount:h.raw,showAmount:h.amount,label:st.kid+' '+h.type};return `<button class="del" onclick="editKidRec('${id}')">✏️</button>`}
 let KE={};
 async function editKidRec(id){const h=delItems[id];KE={cat:h.cat||S.cats[0]};const spend=h.type==='花錢';
-  const ok=await ask(`<h3>✏️ 修改 ${esc(h.kid)} 的${esc(h.type)}</h3><label>金額</label><input id="ke_a" class="amt" type="number" inputmode="numeric" value="${h.raw}">
+  const ok=await ask(`<h3>✏️ 修改 ${esc(h.kid)} 的${esc(h.type)}</h3><label>金額（＋增加／－扣除）</label>${snumHtml('ke_a',h.amount,'amt')}
    ${spend?'<label>分類</label><div class="chips cats" id="ke_c"></div>':''}
    <div class="two"><div><label>日期</label><input id="ke_d" type="date" value="${h.date}"></div><div><label>備註</label><input id="ke_n" value="${esc(h.note)}"></div></div>
-   ${spend?'<div class="mu">爸媽帳本裡同步的那一筆也會一起改。</div>':''}
-   <button type="button" class="btn red" onclick="$('#modal').classList.add('hidden');delRec('${id}d')">🗑️ 刪除這筆</button>`,'儲存修改',undefined,spend?drawKE:null);
+   ${spend?'<div class="mu">花錢請填負數（例如 -100），爸媽帳本裡同步的那一筆也會一起改。</div>':h.type==='處罰'?'<div class="mu">處罰扣款請填負數（例如 -50）；存摺餘額可以變負數。</div>':'<div class="mu">正數代表存摺增加，負數代表從存摺扣除（餘額可變負數）。</div>'}
+   <button type="button" class="btn red" onclick="$('#modal').classList.add('hidden');delRec('${id}d')">🗑️ 刪除這筆</button>`,'儲存修改',undefined,()=>{if(spend)drawKE();sgnHint('ke_a')});
   if(!ok)return;
-  if(await run(null,'editKidRecord',{row:h.row,date:h.date,amount:h.raw,newDate:$('#ke_d').value,newAmount:$('#ke_a').value,cat:KE.cat,note:$('#ke_n').value})!==null)loadKid()}
+  const amt=parseNum($('#ke_a').value);if(isNaN(amt)||!amt)return toast('請輸入正確金額（不能是 0）',1);
+  if(await run(null,'editKidRecord',{row:h.row,date:h.date,amount:h.raw,newDate:$('#ke_d').value,newAmount:amt,signed:true,cat:KE.cat,note:$('#ke_n').value})!==null)loadKid()}
 function drawKE(){chips($('#ke_c'),S.cats,KE.cat,v=>{KE.cat=v;drawKE()},c=>'<b>'+em(c)+'</b>'+esc(c))}
 /* ===== 小孩：存摺＋小島遊戲 ===== */
 async function loadKid(){if(!st.kid)st.kid=S.kids[0];
@@ -1686,14 +1711,14 @@ async function loadKid(){if(!st.kid)st.kid=S.kids[0];
   if(st.kidView==='badge')return loadKidBadge();
   const k0=st.kid;let r;try{r=await call('getPassbook',st.kid)}catch(e){return toast(errMsg(e),1)}
   if(st.kidView!=='bank'||st.kid!==k0)return;   // 讀的時候已經切到別的分頁
-  $('#kidBody').innerHTML=`<div class="card hero2"><div class="mu">活存餘額</div><div class="bal2">NT$ ${n(r.balance)}</div><div class="mu">定存中 ${n(r.depositTotal)} 元</div></div>
+  $('#kidBody').innerHTML=`<div class="card hero2${r.balance<0?' neg':''}"><div class="mu">活存餘額${r.balance<0?'（欠款中）':''}</div><div class="bal2">NT$ ${n(r.balance)}</div><div class="mu">定存中 ${n(r.depositTotal)} 元</div></div>
   <div class="card"><div class="row"><h3>存定存</h3><button class="sbtn" onclick="bankCfg()">⚙️ 定存設定</button></div><div class="mu">年利率 ${(S.rate*100).toFixed(1)}%・提前領出利息打 ${Math.round(S.discount*100)/10} 折・最少 ${n(S.minDep)} 元<br>小孩也可以在自己的存摺頁自己存、自己解約</div>
    <label>金額</label><input id="dAmt" type="number" inputmode="numeric" placeholder="0" oninput="depPrev()"><label>期間</label><div class="chips" id="dMon"></div>
    <div id="dPrev" class="mu"></div><button class="btn" onclick="deposit(this)">存入定存</button></div>
   <div class="card"><h3>定期存款</h3>${r.deposits.map(d=>`<div class="dep"><div class="row"><b>NT$ ${n(d.principal)}</b><span class="mu">${d.months} 個月</span><button class="sbtn" onclick="withdraw('${esc(d.id)}')">領出</button></div>
    <div class="prog"><i style="width:${Math.round(d.progress*100)}%"></i></div><div class="mu">${d.start} → ${d.end}・到期利息 +${n(d.full)}</div></div>`).join('')||'<div class="empty">沒有定存</div>'}</div>
   <div class="card"><h3>交易明細</h3><div id="pbList"></div></div>`;moreList('pbList',r.history,h=>`<div class="it"><div class="ic">${TYPE[h.type]||'•'}</div><div class="t">${esc(h.note)||esc(h.type)}<div class="mu">${h.date.slice(5)}・${esc(h.type)}${h.cat?'・'+esc(h.cat):''}</div></div>
-   <b class="${h.amount>=0?'plus':''}">${h.amount>=0?'+':''}${n(h.amount)}</b>${(h.type==='獎金'||h.type==='花錢')?kidEditBtn(h):''}</div>`,'還沒有紀錄');drawMon()}
+   <b class="${h.amount>=0?'plus':'red'}">${h.amount>=0?'+':''}${n(h.amount)}</b>${(h.type==='獎金'||h.type==='花錢'||h.type==='處罰')?kidEditBtn(h):''}</div>`,'還沒有紀錄');drawMon()}
 async function bankCfg(){if(!await ask(`<h3>⚙️ 定存設定</h3><label>年利率（%）</label><input id="bc_r" type="number" step="0.1" inputmode="decimal" value="${Math.round(S.rate*1000)/10}">
   <label>提前解約利息打幾折（0.8 = 八折，0 = 沒有利息）</label><input id="bc_d" type="number" step="0.1" inputmode="decimal" value="${S.discount}">
   <label>最低存款金額（元）</label><input id="bc_m" type="number" inputmode="numeric" value="${S.minDep}"><div class="mu">只影響之後新存的定存，已經存的不會變</div>`,'儲存'))return;
@@ -1712,12 +1737,15 @@ function moreDraw(id,empty){const m=MORE_L[id],el=$('#'+id);if(!m||!el)return;co
   el.innerHTML=L.length?L.slice(0,m.n).map(m.fn).join('')+(L.length>m.n?`<button class="sbtn" style="width:100%;margin-top:8px" onclick="MORE_L['${id}'].n+=MORE_N;moreDraw('${id}')">再看 ${Math.min(MORE_N,L.length-m.n)} 筆（還有 ${L.length-m.n} 筆）</button>`:''):`<div class="empty">${empty||'還沒有紀錄'}</div>`}
 function logBtn(x){const id='g'+Math.random().toString(36).slice(2);delItems[id]=x;return `<button class="del" onclick="logBox('${id}')">✏️</button>`}
 async function logBox(id){const x=delItems[id];
+  const ntdTip=x.type==='處罰'&&x.ntd?`<div class="mu">💵 這筆處罰有扣存摺台幣 ${n(Math.abs(x.ntd))} 元，要改存摺金額請到「💵 存摺」修改或刪除。</div>`:x.type==='兌換'&&x.status==='已兌現'?'<div class="mu">這筆已經存進存摺，改這裡不會改到存摺的錢。</div>':'';
   const ok=await ask(`<h3>✏️ 修改 ${esc(x.kid)} 的紀錄</h3><div class="mu">${x.time}・${esc(x.type)}・${esc(x.status)}</div><label>名稱</label><input id="lg_n" value="${esc(x.name)}">
-   <div class="two"><div><label>經驗（扣的寫負數）</label><input id="lg_e" type="number" inputmode="numeric" value="${x.exp}"></div><div><label>金幣（扣的寫負數）</label><input id="lg_c" type="number" inputmode="numeric" value="${x.coins}"></div></div>
-   <label>備註</label><input id="lg_t" value="${esc(x.note)}">${x.type==='兌換'&&x.status==='已兌現'?'<div class="mu">這筆已經存進存摺，改這裡不會改到存摺的錢。</div>':''}
-   <button type="button" class="btn red" onclick="$('#modal').classList.add('hidden');delLog('${id}')">🗑️ 刪除這筆</button>`,'儲存修改');
-  if(!ok)return;if(await run(null,'editLog',{id:x.id,name:$('#lg_n').value,exp:$('#lg_e').value,coins:$('#lg_c').value,note:$('#lg_t').value})!==null)loadKidGame()}
-async function delLog(id){const x=delItems[id];if(!await ask(`<h3>刪除這筆紀錄？</h3>${esc(x.kid)}：${esc(x.name)}<br>金幣、經驗會跟著扣回來。<br><span class="mu">刪除後無法復原。</span>`,'刪除'))return;
+   <div class="two"><div><label>經驗（＋增加／－扣除）</label>${snumHtml('lg_e',x.exp)}</div><div><label>金幣（＋增加／－扣除）</label>${snumHtml('lg_c',x.coins)}</div></div>
+   <label>備註</label><input id="lg_t" value="${esc(x.note)}">${ntdTip}
+   <button type="button" class="btn red" onclick="$('#modal').classList.add('hidden');delLog('${id}')">🗑️ 刪除這筆</button>`,'儲存修改',undefined,()=>{sgnHint('lg_e');sgnHint('lg_c')});
+  if(!ok)return;
+  const e=parseNum($('#lg_e').value),c=parseNum($('#lg_c').value);if(isNaN(e)||isNaN(c))return toast('經驗和金幣請輸入正確數字',1);
+  if(await run(null,'editLog',{id:x.id,name:$('#lg_n').value,exp:e,coins:c,note:$('#lg_t').value})!==null)loadKidGame()}
+async function delLog(id){const x=delItems[id];if(!await ask(`<h3>刪除這筆紀錄？</h3>${esc(x.kid)}：${esc(x.name)}<br>金幣、經驗會跟著扣回來。${x.ntd?'<br><span class="mu">💵 這筆有連動存摺台幣 '+n(Math.abs(x.ntd))+' 元，存摺那筆請另外到「💵 存摺」刪除。</span>':''}<br><span class="mu">刪除後無法復原。</span>`,'刪除'))return;
   if(await run(null,'deleteLog',{id:x.id})!==null)loadKidGame()}
 async function loadKidBadge(){let r;try{r=await call('kidGame',st.kid)}catch(e){return toast(errMsg(e),1)}if(r.pet)cpReg(r.pet.types);const v=r.pet&&r.pet.now;
   $('#kidBody').innerHTML=`<div class="card"><h3>🐾 寵物</h3>${v?`<div style="display:flex;gap:10px;align-items:center">${petSvg(v.species,v.stage,{shiny:v.shiny,ver:v.ver,sick:v.sick,mood:v.mood,poops:v.poops},96)}<div style="flex:1"><b>${esc(v.name)}</b> <span class="mu">${v.typeName}・${v.stageName}${v.shiny?' ✨':''}</span>
@@ -1727,7 +1755,7 @@ async function loadKidGame(){let r;try{r=await call('kidGame',st.kid)}catch(e){r
    <div class="prog"><i style="width:${Math.round(g.into/g.need*100)}%;background:#ffb020"></i></div><div class="mu">${g.into}/${g.need} 經驗・累積 ${n(g.exp)}</div></div><div style="text-align:right"><b class="gold" style="font-size:22px">🪙 ${n(g.coins)}</b></div></div>
   <button class="btn" onclick="awardBox('獎勵','${esc(st.kid)}')">🎁 獎勵 ／ ⚠️ 處罰</button>
   <div class="card"><h3>活動紀錄</h3><div class="mu">任務、獎勵、處罰、購買等（遊戲和寵物照顧不列）</div><div id="lgList"></div></div>`;moreList('lgList',r.records,x=>`<div class="it" style="${x.status==='退回'||x.status==='取消'?'opacity:.5':''}"><div class="t">${esc(x.name)}<div class="mu">${x.time.slice(5)}・${esc(x.type)}・${esc(x.status)}${x.by?'・'+esc(x.by):''}${x.note?'・'+esc(x.note):''}</div></div>
-   <div style="text-align:right">${x.coins?`<b class="${x.coins>0?'gold':'red'}">${x.coins>0?'+':''}${n(x.coins)}</b>`:''}${x.exp?`<div class="mu">${x.exp>0?'+':''}${x.exp} 經驗</div>`:''}</div>${logBtn(x)}</div>`,'還沒有紀錄');loadImgs([PF(st.kid).photo])}
+   <div style="text-align:right">${x.coins?`<b class="${x.coins>0?'gold':'red'}">${x.coins>0?'+':''}${n(x.coins)}</b>`:''}${x.ntd?`<div class="${x.ntd>0?'plus':'red'}" style="font-weight:700">${x.ntd>0?'+':''}${n(x.ntd)} 元</div>`:''}${x.exp?`<div class="mu">${x.exp>0?'+':''}${x.exp} 經驗</div>`:''}</div>${logBtn(x)}</div>`,'還沒有紀錄');loadImgs([PF(st.kid).photo])}
 
 /* ===== 統計 ===== */
 function rangeOf(k){let y=+S.today.slice(0,4),m=+S.today.slice(5,7);if(k==='last'){m--;if(m<1){m=12;y--}}const p=v=>String(v).padStart(2,'0');return [`${y}-${p(m)}-01`,`${y}-${p(m)}-${p(new Date(y,m,0).getDate())}`]}
