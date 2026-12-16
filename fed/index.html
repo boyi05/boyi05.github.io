@@ -163,7 +163,10 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyFrwrgPj64DXtLp8IIaajtoC
       '油價 → 汽油、電費 → 整體通膨立刻反應；→ 運費、原物料 → 幾個月後慢慢滲進核心通膨。聯準會通常不會只因為油價漲就升息，但會擔心它推高民眾的通膨預期。'],
     spx: ['美國 500 家大型上市公司的股價，依照公司市值大小加權算出的指數，每個交易日更新。',
       '企業獲利、利率（利率越高，未來的獲利折算回現在就越不值錢，股價越容易被壓低）、市場情緒，以及 AI 這類熱門產業。',
-      '股市大跌 → 民眾覺得自己變窮而少花錢（財富效果），企業也比較難募資 → 效果有點像升息，聯準會可能因此放慢升息腳步。'],
+      '股市不是聯準會的直接目標，因此這裡依市場公認標準標示牛市／熊市，不直接判定升降息。一般來說，股市跌進熊市會讓民眾縮手少消費（財富效果）、企業募資變難，聯準會可能變得較謹慎；但若通膨很高，聯準會仍可能優先打通膨。'],
+    nfci: ['由芝加哥聯準銀行每週彙整超過 100 項金融市場數據算出，涵蓋股市、公司債、銀行放款條件與市場資金流動性。',
+      '利率水準、股市波動、企業借錢的風險加碼（信用利差），以及銀行是否收緊放款標準。',
+      '官方把 0 定為 1971 年以來的歷史平均：數值大於 0 代表市場錢變緊、金融壓力升高，企業和家庭借錢變難，聯準會較可能放緩升息或考慮降息；小於 0 代表資金環境仍偏寬鬆。'],
     taylor: ['史丹佛大學經濟學家泰勒在 1993 年提出的公式。這裡用：建議利率 = 中性利率 0.5% + 核心 PCE + 0.5 ×（核心 PCE − 2%）+（自然失業率 − 失業率）。',
       '只用到核心 PCE 和失業率兩個數字；但中性利率、自然失業率都是估計值，假設不同，算出來會差很多。',
       '白話說：通膨每高於目標 1%，利率要多加 1.5%；失業率每低於正常水準 1%，利率要多加 1%。建議利率高於實際利率，代表聯準會「落後」，有升息壓力。'],
@@ -198,6 +201,7 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyFrwrgPj64DXtLp8IIaajtoC
     icsa: '初領失業金人數。英文 Initial Jobless Claims，縮寫 ICSA（FRED 代碼）。',
     wti: '西德州中級原油價格。英文 West Texas Intermediate，縮寫 WTI，是美國最主要的原油價格指標。',
     spx: '標準普爾 500 指數，簡稱標普 500。英文 S&P 500，SPX 是它的指數代號；S&P 是編製這個指數的公司「標準普爾」。',
+    nfci: '芝加哥聯準銀行全國金融情勢指數。英文 National Financial Conditions Index，縮寫 NFCI。',
     taylor: '泰勒法則。英文 Taylor Rule，以提出它的經濟學家約翰・泰勒（John Taylor）命名。',
     fed_rate: '聯邦基金目標利率（區間上限）。英文 Federal Funds Target Rate - Upper Limit。',
     us2y: '美國 2 年期公債殖利率。英文 2-Year U.S. Treasury Yield，縮寫 US2Y。',
@@ -228,6 +232,7 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyFrwrgPj64DXtLp8IIaajtoC
     if (key === 'icsa') return function (v) { return (v / 10).toFixed(1) + '萬'; };
     if (key === 'wti') return function (v) { return '$' + v.toFixed(0); };
     if (key === 'spx') return function (v) { return Math.round(v).toLocaleString(); };
+    if (key === 'nfci') return function (v) { return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2); };
     var d = (key === 'core_cpi' || key === 'taylor' || key === 'fed_rate' || key === 'us2y') ? 2 : 1;
     return function (v) { return v.toFixed(d) + '%'; };
   }
@@ -294,7 +299,7 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyFrwrgPj64DXtLp8IIaajtoC
       if (!below && cy - 7 < 11) below = true;
       var t = sv('text', { x: cx, y: below ? cy + 15 : cy - 7, 'font-size': 11, fill: ink, 'text-anchor': anchor, stroke: css('--card'), 'stroke-width': 3, 'paint-order': 'stroke' }, svg); t.textContent = label;
     }
-    if (iHi < n - 3) mark(iHi, '最高 ' + fmt(vs[iHi]), false);
+    if (iHi < n - 3 && vs[iHi] !== vs[n - 1]) mark(iHi, '最高 ' + fmt(vs[iHi]), false);
     if (iLo < n - 3 && iLo !== iHi && vs[iLo] !== vs[n - 1]) mark(iLo, '最低 ' + fmt(vs[iLo]), true);
     mark(n - 1, '現在 ' + fmt(vs[n - 1]), vs[n - 1] >= (dm[0] + dm[1]) / 2 ? false : true);
     [0, Math.floor((n - 1) / 2), n - 1].forEach(function (i) {
@@ -344,7 +349,7 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyFrwrgPj64DXtLp8IIaajtoC
     var u = twParts(d.updated); $('upd').textContent = '自動更新 ' + u.m + '/' + u.d + ' ' + u.hm;
     if (d.links && d.links.fedwatch) $('lk-fw').href = d.links.fedwatch;
     var list = $('list'); list.innerHTML = '';
-    var ORDER = ['core_pce', 'unrate', 'nfp', 'core_cpi', 'us2y', 'icsa', 'ahe', 'pce', 'ppi', 'wti', 'taylor', 'fed_rate', 'spx'];
+    var ORDER = ['core_pce', 'unrate', 'nfp', 'core_cpi', 'us2y', 'icsa', 'ahe', 'pce', 'ppi', 'nfci', 'wti', 'taylor', 'fed_rate', 'spx'];
     var items = (d.indicators || []).slice().sort(function (a, b) {
       var ia = ORDER.indexOf(a.key), ib = ORDER.indexOf(b.key);
       return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
@@ -356,7 +361,9 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyFrwrgPj64DXtLp8IIaajtoC
       l1.appendChild(nm);
       var v = el('span', 'v', x.display); v.title = x.period; l1.appendChild(v);
       l1.appendChild(spark(x));
-      l1.appendChild(el('span', 's ' + (x.signal > 0 ? 'up' : x.signal < 0 ? 'dn' : 'nu'), x.signal > 0 ? '偏升息' : x.signal < 0 ? '偏降息' : '中性'));
+      var bCls = x.badge ? x.badge.cls : (x.signal > 0 ? 'up' : x.signal < 0 ? 'dn' : 'nu');
+      var bTxt = x.badge ? x.badge.text : (x.signal > 0 ? '偏升息' : x.signal < 0 ? '偏降息' : '中性');
+      l1.appendChild(el('span', 's ' + bCls, bTxt));
       row.appendChild(l1);
       row.appendChild(line2(x));
       var big = el('div', 'big'), bc = bigChart(x);

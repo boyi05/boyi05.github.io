@@ -28,6 +28,7 @@ var SERIES = {
   ICSA: '初領失業金人數',
   PCEPI: '整體 PCE 物價指數',
   PPIFIS: 'PPI 最終需求指數',
+  NFCI: '芝加哥聯準銀行金融情勢指數',
   NROU: '自然失業率（CBO）'
 };
 
@@ -54,7 +55,8 @@ var DEFAULT_RULES = [
   ['ahe', '時薪年增', 'AHE', 1, 3.5, 3.0, '年增率高於升息門檻 → 偏升息；低於降息門檻 → 偏降息'],
   ['icsa', '初領失業金', 'ICSA', 1, 210, 250, '4 週平均（千人）低於升息門檻且沒有上升 → 偏升息（裁員少、就業緊）；高於降息門檻或比 3 個月前多 3 萬人以上 → 偏降息（裁員增加）'],
   ['wti', '油價', 'WTI', 1, 10, -10, '比 3 個月前漲超過升息門檻 % → 偏升息；跌超過降息門檻 % → 偏降息'],
-  ['spx', '標普 500', 'SPX', 1, '', -10, '距一年高點跌幅超過降息門檻 % → 偏降息（市場重挫會讓聯準會較謹慎）'],
+  ['spx', '標普 500', 'SPX', 0, 20, -20, '市場公認牛熊定義（僅供觀察，不直接判定升降息）：牛市中自波段高點跌超過 20% 轉熊市；熊市中自波段低點漲超過 20% 轉牛市'],
+  ['nfci', '金融情勢', 'NFCI', 1, '', 0, '芝加哥聯準銀行官方定義：大於 0 代表金融環境比歷史平均緊縮（市場出現壓力）→ 偏降息；小於等於 0 → 中性'],
   ['taylor', '泰勒法則', 'Taylor', 1, 0.5, -0.5, '建議利率比實際利率高出升息門檻以上 → 偏升息；低於降息門檻 → 偏降息'],
   ['fed_rate', '聯邦基金利率', 'Fed Rate', 1, 0.25, -0.25, '目前目標上限比 3 個月前高出升息門檻（1 碼）以上 → 偏升息（處於升息趨勢）；低於降息門檻 → 偏降息（處於降息趨勢）'],
   ['us2y', '2 年期公債', 'US2Y', 1, 0.25, -0.25, '殖利率比目前目標利率上限高出升息門檻（1 碼）以上 → 偏升息（市場預期升息）；低於降息門檻 → 偏降息（市場預期降息）'],
@@ -198,7 +200,14 @@ function syncRuleNotes_(ss) {
   var sh = ss.getSheetByName('規則'), rows = sh.getDataRange().getValues();
   DEFAULT_RULES.slice(1).forEach(function (d) {
     var found = false;
-    for (var i = 1; i < rows.length; i++) if (rows[i][0] === d[0]) { sh.getRange(i + 1, 7).setValue(d[6]); found = true; }
+    for (var i = 1; i < rows.length; i++) if (rows[i][0] === d[0]) {
+      sh.getRange(i + 1, 7).setValue(d[6]);
+      // 標普 500 改為公認牛熊規則（±20%）：若仍是舊預設值（空白 / -10）則一併升級
+      if (d[0] === 'spx' && String(rows[i][4]).trim() === '' && Number(rows[i][5]) === -10) {
+        sh.getRange(i + 1, 4, 1, 3).setValues([[d[3], d[4], d[5]]]);
+      }
+      found = true;
+    }
     if (!found) sh.appendRow(d);
   });
 }
@@ -271,7 +280,8 @@ function saveForecasts_(ss, events) {
 /* ===================== 抓外部資料 ===================== */
 
 function fetchFred_(id, apiKey) {
-  var start = Utilities.formatDate(new Date(Date.now() - 800 * 864e5), 'UTC', 'yyyy-MM-dd');
+  var days = id === 'SP500' ? 3700 : 800;
+  var start = Utilities.formatDate(new Date(Date.now() - days * 864e5), 'UTC', 'yyyy-MM-dd');
   if (apiKey) {
     var url = 'https://api.stlouisfed.org/fred/series/observations?series_id=' + id + '&api_key=' + apiKey + '&file_type=json&observation_start=' + start;
     var j = JSON.parse(UrlFetchApp.fetch(url).getContentText());
@@ -517,18 +527,53 @@ function buildDashboard(data, rules, settings, schedule, forecasts, now, old) {
       rule: '比 3 個月前 ' + (chg >= 0 ? '+' : '') + chg.toFixed(1) + '%。規則：漲超過 ' + c.hike + '% → 偏升息；跌超過 ' + Math.abs(c.cut) + '% → 偏降息',
       spark: { type: 'line', ref: null, pts: pts }, note: '每日更新・沒有市場預期' };
   });
-  // 7. 標普 500
+  // 7. 標普 500（市場公認 ±20% 牛熊切換定義，僅有牛市／熊市，不直接判定升降息）
   safe('spx', function () {
     var c = R('spx'), a = data.SP500, L = a[a.length - 1];
-    var from = new Date(new Date(L.d).getTime() - 365 * 864e5).toISOString().slice(0, 10), hi = 0;
-    a.forEach(function (x) { if (x.d >= from && x.v > hi) hi = x.v; });
-    var dd = (L.v / hi - 1) * 100;
-    var s = sig_(c.hike !== null && dd >= c.hike, c.cut !== null && dd <= c.cut);
+    var bearAt = c.cut !== null ? c.cut : -20, bullAt = c.hike !== null ? c.hike : 20;
+    // 以完整歷史序列跑標準 ±20% 牛熊狀態機（自動從首個 20% 波段定錨）
+    var state = null, peakV = a[0].v, peakD = a[0].d, troughV = a[0].v, troughD = a[0].d, sinceD = '';
+    a.forEach(function (x) {
+      if (!state) {
+        if (x.v > peakV) { peakV = x.v; peakD = x.d; }
+        if (x.v < troughV) { troughV = x.v; troughD = x.d; }
+        if ((x.v / troughV - 1) * 100 >= bullAt) { state = 'bull'; peakV = x.v; peakD = x.d; sinceD = x.d; }
+        else if ((x.v / peakV - 1) * 100 <= bearAt) { state = 'bear'; troughV = x.v; troughD = x.d; sinceD = x.d; }
+      } else if (state === 'bull') {
+        if (x.v > peakV) { peakV = x.v; peakD = x.d; }
+        else if ((x.v / peakV - 1) * 100 <= bearAt) { state = 'bear'; troughV = x.v; troughD = x.d; sinceD = x.d; }
+      } else {
+        if (x.v < troughV) { troughV = x.v; troughD = x.d; }
+        else if ((x.v / troughV - 1) * 100 >= bullAt) { state = 'bull'; peakV = x.v; peakD = x.d; sinceD = x.d; }
+      }
+    });
+    if (!state) state = (L.v >= a[0].v) ? 'bull' : 'bear';
+    var isBull = state === 'bull';
+    var badge = isBull ? { text: '牛市', cls: 'up' } : { text: '熊市', cls: 'dn' };
+    var dd = (L.v / peakV - 1) * 100, up = (L.v / troughV - 1) * 100;
+    var bearLine = Math.round(peakV * (1 + bearAt / 100)), bullLine = Math.round(troughV * (1 + bullAt / 100));
+    var sinceTxt = sinceD ? '自 ' + sinceD.slice(0, 7).replace('-', '/') + ' 進入' + (isBull ? '牛市' : '熊市') + '至今；' : '';
+    var ruleTxt = isBull
+      ? '指數 ' + Math.round(L.v).toLocaleString() + '，' + sinceTxt + '距本波高點 ' + Math.round(peakV).toLocaleString() + '（' + peakD.slice(0, 7).replace('-', '/') + '）變動 ' + (dd >= 0 ? '+' : '') + dd.toFixed(1) + '%（跌破 ' + bearLine.toLocaleString() + ' 轉熊市）。市場公認定義（僅供觀察，不直接判定升降息）：牛市中自高點跌超過 ' + Math.abs(bearAt) + '% 轉熊市；熊市中自低點漲超過 ' + bullAt + '% 轉牛市'
+      : '指數 ' + Math.round(L.v).toLocaleString() + '，' + sinceTxt + '距本波低點 ' + Math.round(troughV).toLocaleString() + '（' + troughD.slice(0, 7).replace('-', '/') + '）上漲 +' + up.toFixed(1) + '%（漲破 ' + bullLine.toLocaleString() + ' 轉牛市）。市場公認定義（僅供觀察，不直接判定升降息）：牛市中自高點跌超過 ' + Math.abs(bearAt) + '% 轉熊市；熊市中自低點漲超過 ' + bullAt + '% 轉牛市';
+    var noteTxt = isBull
+      ? '距本波高點 ' + dd.toFixed(1) + '%・跌破 ' + bearLine.toLocaleString() + ' 轉熊市'
+      : '距本波低點 +' + up.toFixed(1) + '%・漲破 ' + bullLine.toLocaleString() + ' 轉牛市';
     var mEnd = {}; a.forEach(function (x) { mEnd[ym_(x.d)] = x.v; });
     var pts = lastN_(Object.keys(mEnd).sort().map(function (k) { return [k, Math.round(mEnd[k])]; }), 13);
-    return { name: c.name, abbr: c.abbr, display: dd.toFixed(1) + '%', period: Number(L.d.slice(5, 7)) + '/' + Number(L.d.slice(8, 10)), weight: c.weight, signal: s,
-      rule: '指數 ' + Math.round(L.v).toLocaleString() + '，距一年高點 ' + dd.toFixed(1) + '%。規則：跌超過 ' + Math.abs(c.cut) + '% → 偏降息',
-      spark: { type: 'line', ref: null, pts: pts }, note: '距一年高點跌幅・每日更新' };
+    return { name: c.name, abbr: c.abbr, display: Math.round(L.v).toLocaleString(), period: Number(L.d.slice(5, 7)) + '/' + Number(L.d.slice(8, 10)), weight: c.weight, signal: 0, badge: badge,
+      rule: ruleTxt, spark: { type: 'line', ref: null, pts: pts }, note: noteTxt };
+  });
+  // 7b. 芝加哥聯準銀行金融情勢指數（每週）
+  safe('nfci', function () {
+    var c = R('nfci'), a = data.NFCI, L = a[a.length - 1];
+    var cutAt = c.cut !== null ? c.cut : 0;
+    var s = sig_(c.hike !== null && L.v <= c.hike, L.v > cutAt);
+    var pts = lastN_(a, 52).map(function (x) { return [x.d, r_(x.v, 2)]; });
+    var disp = (L.v > 0 ? '+' : L.v < 0 ? '−' : '') + Math.abs(L.v).toFixed(2);
+    return { name: c.name, abbr: c.abbr, display: disp, period: Number(L.d.slice(5, 7)) + '/' + Number(L.d.slice(8, 10)), weight: c.weight, signal: s,
+      rule: '目前 ' + disp + '（' + (L.v > cutAt ? '高於 0，金融環境比歷史平均緊縮' : '低於 0，金融環境比歷史平均寬鬆') + '）。芝加哥聯準銀行官方定義：大於 ' + cutAt + ' → 偏降息；小於等於 ' + cutAt + ' → 中性',
+      spark: { type: 'line', ref: 0, pts: pts }, note: '每週更新・大於 0 代表偏緊' };
   });
   // 8. 泰勒法則：r* + π + 0.5(π − 2) + 1.0 ×（自然失業率 − 失業率）
   safe('taylor', function () {
@@ -591,7 +636,7 @@ function buildDashboard(data, rules, settings, schedule, forecasts, now, old) {
   });
 
   // 依對聯準會升降息決策的重要程度排序
-  var IND_ORDER = ['core_pce', 'unrate', 'nfp', 'core_cpi', 'us2y', 'icsa', 'ahe', 'pce', 'ppi', 'wti', 'taylor', 'fed_rate', 'spx'];
+  var IND_ORDER = ['core_pce', 'unrate', 'nfp', 'core_cpi', 'us2y', 'icsa', 'ahe', 'pce', 'ppi', 'nfci', 'wti', 'taylor', 'fed_rate', 'spx'];
   inds.sort(function (a, b) {
     var ia = IND_ORDER.indexOf(a.key), ib = IND_ORDER.indexOf(b.key);
     return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
@@ -635,6 +680,11 @@ function buildDashboard(data, rules, settings, schedule, forecasts, now, old) {
         case 'taylor': if (x.spark.ref !== null) x.ref = { v: x.spark.ref, label: '實際利率 ' + x.spark.ref.toFixed(2) + '%' }; ppChips(); break;
         case 'fed_rate': ppChips(2); break;
         case 'us2y': if (x.spark.ref !== null) x.ref = { v: x.spark.ref, label: '目標利率上限 ' + x.spark.ref.toFixed(2) + '%' }; ppChips(2); break;
+        case 'nfci': {
+          x.ref = { v: 0, label: '0（歷史平均，高於 0 偏緊）' };
+          if (vals.length >= 14) chips.push('比 3 個月前 ' + sgn_(last - vals[n - 14], 2));
+          if (vals.length >= 52) chips.push('比 1 年前 ' + sgn_(last - vals[0], 2));
+          break; }
         case 'ppi': { var av2 = avg_(vals.slice(-12)); x.ref = { v: r_(av2, 2), label: '一年平均 ' + av2.toFixed(1) + '%' }; ppChips(); break; }
       }
     } catch (e) {}
