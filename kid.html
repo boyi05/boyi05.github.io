@@ -43,6 +43,8 @@ h3{margin:0 0 8px;font-size:17px}
 .big{font-size:30px;font-weight:900}.gold{color:var(--gold)}.plus{color:#2f9e55}.minus{color:var(--red)}
 .mu{color:var(--mu);font-size:13px;font-weight:500}
 .it{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:2px dashed #f0e2cc}.it:last-child{border:0}.it>div:first-child{flex:1;min-width:0}
+.rfil{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.rfil button{border:2px solid #e6d7be;border-radius:99px;padding:3px 10px;background:#fff;color:var(--ink);font:inherit;font-size:13px;font-weight:800}.rfil button.on{background:var(--c,var(--wood2));border-color:var(--c,var(--wood2));color:#fff}
+.rmore{display:block;width:100%;margin-top:8px;padding:8px;border:2px dashed #dfc9a6;border-radius:14px;background:#fff6e5;color:var(--wood2);font:inherit;font-size:14px;font-weight:800}
 .empty{text-align:center;color:var(--mu);padding:18px 0}
 .mcard{display:flex;align-items:center;gap:10px;cursor:pointer}.mico{font-size:30px;width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,#ffd86b,#ff9a3c);display:flex;align-items:center;justify-content:center;flex:none;box-shadow:inset 0 -3px 0 rgba(0,0,0,.12)}
 .mlv{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mlb{border:0;border-radius:18px;padding:12px 12px;background:var(--cream);box-shadow:0 5px 0 #7cbf9c;text-align:left;display:flex;flex-direction:column;gap:2px;color:var(--ink);font:inherit}.mlb b{font-size:20px;color:var(--wood2)}.mlb span{font-weight:800}.mlb small{color:var(--mu);font-size:12px}
@@ -2076,10 +2078,19 @@ function drawHome(){const g=G.me,p=prof(),e=eraOf(g.maxLv);
    <div class="card wal"><div class="mu">💵 活存</div><div class="big${g.ntd<0?' minus':''}">${n(g.ntd)}</div><div class="mu">${g.ntd<0?'欠款中':'元'}</div></div>
    <div class="card wal" onclick="go('bank')" style="cursor:pointer"><div class="mu">🌱 定存中</div><div class="big dep">${n(g.dep||0)}</div><div class="mu">元</div></div></div>
   <div id="calCard">${calCardHtml()}</div>
-  ${pend.length?`<div class="card"><h3>⏳ 等爸媽確認（${pend.length}）</h3>${pend.map(recRow).join('')}</div>`:''}
-  <div class="card"><h3>📜 最近紀錄</h3>${G.records.filter(r=>r.status!=='待審核'&&r.status!=='待兌現'&&r.type!=='寵物'&&r.type!=='遊戲').slice(0,7).map(recRow).join('')||'<div class="empty">還沒有紀錄，去做任務吧！</div>'}</div>`;loadImgs([p.photo])}
-const ST_ICON={'通過':'✅','退回':'↩️','待審核':'⏳','待兌現':'⏳','已兌現':'🎉','取消':'✖️'};
-const TY_ICON={'遊戲':'🧮','任務':'🧹','團隊':'🤝','購買':'🛒','兌換':'💵','處罰':'⚠️','獎勵':'🎁','搬家':'🚚','寵物':'🐾','行事曆':'📅'};
+  ${pend.length?`<div class="card"><h3>⏳ 等爸媽確認（${pend.length}）</h3>${pend.map(r=>recRow(r)).join('')}</div>`:''}
+  <div class="card" id="recCard">${recBoxHtml()}</div>`;loadImgs([p.photo])}
+const ST_ICON={'通過':'✅','退回':'↩️','待審核':'⏳','待兌現':'⏳','已兌現':'🎉','取消':'✖️','成交':'🤝','保管中':'🔒'};
+const TY_ICON={'遊戲':'🧮','任務':'🧹','團隊':'🤝','購買':'🛒','兌換':'💵','處罰':'⚠️','獎勵':'🎁','搬家':'🚚','寵物':'🐾','行事曆':'📅','市集買入':'🏪','市集賣出':'💰','轉帳轉出':'💸','轉帳收到':'💸','寵物設計':'🎨'};
+let REC_F='',REC_N=20;
+function recBoxHtml(){const kids=G.famKids&&G.famKids.length?G.famKids:[me()];
+  const all=G.famRecs?G.famRecs:(G.records||[]).filter(r=>['通過','已兌現','成交'].indexOf(r.status)>=0&&r.type!=='寵物'&&r.type!=='遊戲');
+  if(REC_F&&kids.indexOf(REC_F)<0)REC_F='';
+  const list=REC_F?all.filter(r=>r.kid===REC_F):all,show=list.slice(0,REC_N),left=list.length-show.length;
+  const fil=kids.length>1?`<div class="rfil"><button class="${!REC_F?'on':''}" onclick="recFilt('')">全部</button>${kids.map(k=>`<button class="${REC_F===k?'on':''}" style="--c:${calKc(k,kids)}" onclick="recFilt('${esc(k)}')">${esc(k)}</button>`).join('')}</div>`:'';
+  return `<h3>📜 最近紀錄</h3>${fil}${show.map(r=>recRow(r,kids)).join('')||'<div class="empty">還沒有紀錄，去做任務吧！</div>'}${left>0?`<button class="rmore" onclick="recMore()">顯示更多（還有 ${left} 筆）</button>`:''}`}
+function recFilt(k){REC_F=k;REC_N=20;const el=$('#recCard');if(el)el.innerHTML=recBoxHtml()}
+function recMore(){REC_N+=20;const el=$('#recCard');if(el)el.innerHTML=recBoxHtml()}
 // 個人資料卡裡的徽章列，點了去徽章牆
 function profBadges(b){if(!b)return '';const L=b.list.filter(x=>x.tier).sort((x,y)=>y.tier-x.tier);
   return `<div class="pbdg" onclick="go('badge')"><div class="row" style="display:flex;justify-content:space-between;align-items:center"><b>🏅 我的徽章 ${b.earned} 個</b><span class="mu">看全部 ›</span></div>
@@ -2104,14 +2115,15 @@ function calPaint(){const b=$('#calBody');if(!b||!CALM)return;const L=CALM.list,
    ${L?calMonth(CALM.y,CALM.m,L,sel,S.today,CAL.kids):'<div class="empty">⏳ 讀取中…</div>'}</div>
    <div class="card"><h3>${calMd(sel)}（${CAL_WD[calD(sel).getDay()]}）</h3>${L?(calOn(L,sel).map(e=>calItem(e,{kids:CAL.kids})).join('')||'<div class="mu" style="padding:6px 0">這天沒有行程</div>'):''}
    <button class="go" style="margin-top:10px" onclick="calNew('${sel}')">＋ 加行程到這天</button></div>
-   ${mine.length?`<div class="card"><h3>⏳ 等爸媽確認的行程</h3>${mine.map(recRow).join('')}</div>`:''}`}
+   ${mine.length?`<div class="card"><h3>⏳ 等爸媽確認的行程</h3>${mine.map(r=>recRow(r)).join('')}</div>`:''}`}
 function calMove(d){let m=CALM.m+d,y=CALM.y;if(m<0){m=11;y--}if(m>11){m=0;y++}CALM.y=y;CALM.m=m;CALM.sel=calYmd(new Date(y,m,1,12));if(y===calD(S.today).getFullYear()&&m===calD(S.today).getMonth())CALM.sel=S.today;drawCal()}
 function calPick(d){CALM.sel=d;calPaint()}
 async function calNew(date){if(!await ask(calFormHtml(date||S.today,CAL.kids.length?CAL.kids:[me()],me()),'送給爸媽'))return;const v=calFormVal();
   if(!v.title)return toast('請寫要做什麼',1);if(!v.date)return toast('請選日期',1);
   try{toast(await call('calAdd',v));psfx&&psfx('ok')}catch(e){return toast(errMsg(e),1)}G_AT=0;loadGame()}
-function recRow(r){const can=r.status==='待審核'||r.status==='待兌現';const dim=r.status==='退回'||r.status==='取消';
-  return `<div class="it" style="${dim?'opacity:.5':''}"><div><div>${r.type==='遊戲'?((GMS.find(g=>r.name.indexOf(g[2])===0)||Object.values(ARC).map(x=>[0,x[0],x[1]]).find(g=>r.name.indexOf(g[2])===0)||[0,'🎮'])[1]):TY_ICON[r.type]||'•'} ${esc(r.name)}</div><div class="mu">${r.time.slice(5)}・${ST_ICON[r.status]||''} ${r.status}${r.note?'・'+esc(r.note):''}</div></div>
+function recRow(r,kids){const can=(!r.kid||r.kid===me())&&(r.status==='待審核'||r.status==='待兌現');const dim=r.status==='退回'||r.status==='取消';
+  const tag=kids&&kids.length>1&&r.kid?`<span class="cwho" style="background:${calKc(r.kid,kids)};margin:0 4px 0 0">${esc(r.kid)}</span>`:'';
+  return `<div class="it" style="${dim?'opacity:.5':''}"><div><div>${tag}${r.type==='遊戲'?((GMS.find(g=>r.name.indexOf(g[2])===0)||Object.values(ARC).map(x=>[0,x[0],x[1]]).find(g=>r.name.indexOf(g[2])===0)||[0,'🎮'])[1]):TY_ICON[r.type]||'•'} ${esc(r.name)}</div><div class="mu">${r.time.slice(5)}・${ST_ICON[r.status]||''} ${r.status}${r.note?'・'+esc(r.note):''}</div></div>
   <div style="text-align:right;white-space:nowrap;flex:none">${r.coins?`<div><b class="${r.coins>0?'plus':'minus'}">🪙 ${r.coins>0?'+':''}${n(r.coins)} 金幣</b></div>`:''}${r.ntd?`<div class="${r.ntd>0?'plus':'minus'}" style="font-weight:700">💵 ${r.ntd>0?'+':''}${n(r.ntd)} 台幣</div>`:''}${r.exp?`<div class="mu">${r.exp>0?'+':''}${r.exp} 經驗</div>`:''}</div>
   ${can?`<button class="mini" onclick="cancelRec('${r.id}')">取消</button>`:''}</div>`}
 async function cancelRec(id){if(!await ask('<h3>要取消這一筆嗎？</h3>','取消它','不要'))return;after(await run(null,'cancelMine',{id}))}
@@ -2217,7 +2229,7 @@ function drawPlay(){MG=null;GM=null;const x=GI(),ch=x.chal||{},cg=GMS.find(g=>g[
   <div class="card zh"><b>📚 練功區</b><span class="mu">　每個遊戲每天前幾場有獎勵（英文單字 ${x.dailyBy.word||x.daily} 場，其他 ${x.daily} 場）・今天已拿 <b class="gold">${x.coinsToday}</b> 金幣</span></div>
   <div class="pgrid">${GMS.map(tileG).join('')}</div>
   <div class="card" id="arcB">${arcBoard()}</div>
-  <div class="card"><h3>📜 最近遊戲紀錄</h3>${(G.gameRecs||[]).slice(0,15).map(recRow).join('')||'<div class="empty">還沒有遊戲紀錄，選一個來玩吧！</div>'}</div>`}
+  <div class="card"><h3>📜 最近遊戲紀錄</h3>${(G.gameRecs||[]).slice(0,15).map(r=>recRow(r)).join('')||'<div class="empty">還沒有遊戲紀錄，選一個來玩吧！</div>'}</div>`}
 // 星星：某個遊戲收集了幾顆／總共幾顆
 function lvRange(g){return g==='math'?[2,3,4,5,6]:GLV[g].map((_,i)=>i+1)}
 function starOf(g,lv){return ((GI().stars||{})[g]||{})[lv]||0}
