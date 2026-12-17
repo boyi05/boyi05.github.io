@@ -2101,7 +2101,7 @@ async function calNew(date){if(!await ask(calFormHtml(date||S.today,CAL.kids.len
   try{toast(await call('calAdd',v));psfx&&psfx('ok')}catch(e){return toast(errMsg(e),1)}G_AT=0;loadGame()}
 function recRow(r){const can=r.status==='待審核'||r.status==='待兌現';const dim=r.status==='退回'||r.status==='取消';
   return `<div class="it" style="${dim?'opacity:.5':''}"><div><div>${r.type==='遊戲'?((GMS.find(g=>r.name.indexOf(g[2])===0)||Object.values(ARC).map(x=>[0,x[0],x[1]]).find(g=>r.name.indexOf(g[2])===0)||[0,'🎮'])[1]):TY_ICON[r.type]||'•'} ${esc(r.name)}</div><div class="mu">${r.time.slice(5)}・${ST_ICON[r.status]||''} ${r.status}${r.note?'・'+esc(r.note):''}</div></div>
-  <div style="text-align:right">${r.coins?`<b class="${r.coins>0?'plus':'minus'}">${r.coins>0?'+':''}${n(r.coins)} 🪙</b>`:''}${r.ntd?`<div class="${r.ntd>0?'plus':'minus'}" style="font-weight:700">${r.ntd>0?'+':''}${n(r.ntd)} 元</div>`:''}${r.exp?`<div class="mu">${r.exp>0?'+':''}${r.exp} 經驗</div>`:''}</div>
+  <div style="text-align:right;white-space:nowrap;flex:none">${r.coins?`<div><b class="${r.coins>0?'plus':'minus'}">🪙 ${r.coins>0?'+':''}${n(r.coins)} 金幣</b></div>`:''}${r.ntd?`<div class="${r.ntd>0?'plus':'minus'}" style="font-weight:700">💵 ${r.ntd>0?'+':''}${n(r.ntd)} 台幣</div>`:''}${r.exp?`<div class="mu">${r.exp>0?'+':''}${r.exp} 經驗</div>`:''}</div>
   ${can?`<button class="mini" onclick="cancelRec('${r.id}')">取消</button>`:''}</div>`}
 async function cancelRec(id){if(!await ask('<h3>要取消這一筆嗎？</h3>','取消它','不要'))return;after(await run(null,'cancelMine',{id}))}
 
