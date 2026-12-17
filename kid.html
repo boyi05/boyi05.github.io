@@ -405,10 +405,21 @@ function lcSet(fn,arg,v){if(LC[fn])try{localStorage.setItem(lcKey(fn,arg),JSON.s
 function call(fn,arg){if(!/^(get|boot|ping|preview|studioList)/.test(fn))MUT++;return callRaw(fn,arg).then(v=>{lcSet(fn,arg,v);return v})}
 function callRaw0(fn,arg){return new Promise((ok,no)=>{const r=google.script.run.withSuccessHandler(ok).withFailureHandler(no);arg===undefined?r[fn](BOOT.token):r[fn](BOOT.token,arg)})}
 /* 2026/12/5：伺服器忙（等不到鎖）時，等 4 秒自動再試一次；這種錯誤代表動作根本還沒開始做，重試不會重複 */
-/* 2026/12/13：今天日期＋農曆（用手機內建的農曆日曆算，不用連伺服器） */
+/* 2026/12/13：今天日期＋農曆（用手機內建的農曆日曆算，不用連伺服器；2026/12/17 修正 iPhone Safari 回傳「初九／9日」導致變 NaN 不顯示的問題） */
 const WDAY='日一二三四五六';
-function lunarDay(d){try{const q=new Intl.DateTimeFormat('zh-TW-u-ca-chinese',{month:'long',day:'numeric'}).formatToParts(d),m=q.find(x=>x.type==='month').value.replace('冬月','十一月').replace('臘月','十二月'),dd=+q.find(x=>x.type==='day').value,C='一二三四五六七八九十';
-  if(!m||!dd)return '';return '農曆'+m+(dd<=10?'初'+C[dd-1]:dd<20?'十'+C[dd-11]:dd===20?'二十':dd<30?'廿'+C[dd-21]:'三十')}catch(e){return ''}}
+function lunarDay(d){
+  const C='一二三四五六七八九十',M=['','正月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'];
+  const fmt=(mr,dr)=>{let m=String(mr||'').replace('冬月','十一月').replace('臘月','十二月');
+    const mn=m.match(/^([0-9]+)(bis)?$/);
+    if(mn)m=(mn[2]?'閏':'')+(M[+mn[1]]||mn[1]+'月');
+    else if(/^閏?[0-9]+月?$/.test(m)){const r=m.indexOf('閏')>=0?'閏':'',k=+m.replace(/[^0-9]/g,'');m=r+(M[k]||k+'月')}
+    const ds=String(dr||'').replace(/日/g,'');let dt='';
+    if(/^[初十廿二三][一二三四五六七八九十]$/.test(ds))dt=ds;
+    else{const dd=+ds.replace(/[^0-9]/g,'');if(dd>=1&&dd<=30)dt=dd<=10?'初'+C[dd-1]:dd<20?'十'+C[dd-11]:dd===20?'二十':dd<30?'廿'+C[dd-21]:'三十'}
+    return m&&dt?'農曆'+m+dt:''};
+  const tries=[['zh-TW-u-ca-chinese-nu-latn',{month:'long',day:'numeric'}],['zh-TW-u-ca-chinese',{month:'long',day:'numeric'}],['en-u-ca-chinese',{month:'numeric',day:'numeric'}]];
+  for(let i=0;i<tries.length;i++){try{const q=new Intl.DateTimeFormat(tries[i][0],tries[i][1]).formatToParts(d),r=fmt((q.find(x=>x.type==='month')||{}).value,(q.find(x=>x.type==='day')||{}).value);if(r)return r}catch(e){}}
+  return ''}
 /* 2026/12/6：任務提醒幾點開始跳：上學日下午 4 點，週六、日整天 */
 function rmdFrom(d){const w=(d||new Date()).getDay();return w===0||w===6?0:16}
 const BUSY_RE=/系統忙碌中|鎖定逾時|Lock timeout|other process/i;
