@@ -1737,15 +1737,16 @@ function moreDraw(id,empty){const m=MORE_L[id],el=$('#'+id);if(!m||!el)return;co
   el.innerHTML=L.length?L.slice(0,m.n).map(m.fn).join('')+(L.length>m.n?`<button class="sbtn" style="width:100%;margin-top:8px" onclick="MORE_L['${id}'].n+=MORE_N;moreDraw('${id}')">再看 ${Math.min(MORE_N,L.length-m.n)} 筆（還有 ${L.length-m.n} 筆）</button>`:''):`<div class="empty">${empty||'還沒有紀錄'}</div>`}
 function logBtn(x){const id='g'+Math.random().toString(36).slice(2);delItems[id]=x;return `<button class="del" onclick="logBox('${id}')">✏️</button>`}
 async function logBox(id){const x=delItems[id];
-  const ntdTip=x.type==='處罰'&&x.ntd?`<div class="mu">💵 這筆處罰有扣存摺台幣 ${n(Math.abs(x.ntd))} 元，要改存摺金額請到「💵 存摺」修改或刪除。</div>`:x.type==='兌換'&&x.status==='已兌現'?'<div class="mu">這筆已經存進存摺，改這裡不會改到存摺的錢。</div>':'';
+  const ntdTip=(x.status==='通過'||x.status==='已兌現')?'<div class="mu">💵 台幣填負數會從存摺扣除、填 0 會移除存摺扣款，存摺餘額可變負數。</div>':'<div class="mu">這筆還沒通過／兌現，改這裡的台幣暫時不會動到存摺。</div>';
   const ok=await ask(`<h3>✏️ 修改 ${esc(x.kid)} 的紀錄</h3><div class="mu">${x.time}・${esc(x.type)}・${esc(x.status)}</div><label>名稱</label><input id="lg_n" value="${esc(x.name)}">
    <div class="two"><div><label>經驗（＋增加／－扣除）</label>${snumHtml('lg_e',x.exp)}</div><div><label>金幣（＋增加／－扣除）</label>${snumHtml('lg_c',x.coins)}</div></div>
+   <label>台幣（＋增加／－扣除，同步存摺）</label>${snumHtml('lg_m',x.ntd||0)}
    <label>備註</label><input id="lg_t" value="${esc(x.note)}">${ntdTip}
-   <button type="button" class="btn red" onclick="$('#modal').classList.add('hidden');delLog('${id}')">🗑️ 刪除這筆</button>`,'儲存修改',undefined,()=>{sgnHint('lg_e');sgnHint('lg_c')});
+   <button type="button" class="btn red" onclick="$('#modal').classList.add('hidden');delLog('${id}')">🗑️ 刪除這筆</button>`,'儲存修改',undefined,()=>{sgnHint('lg_e');sgnHint('lg_c');sgnHint('lg_m')});
   if(!ok)return;
-  const e=parseNum($('#lg_e').value),c=parseNum($('#lg_c').value);if(isNaN(e)||isNaN(c))return toast('經驗和金幣請輸入正確數字',1);
-  if(await run(null,'editLog',{id:x.id,name:$('#lg_n').value,exp:e,coins:c,note:$('#lg_t').value})!==null)loadKidGame()}
-async function delLog(id){const x=delItems[id];if(!await ask(`<h3>刪除這筆紀錄？</h3>${esc(x.kid)}：${esc(x.name)}<br>金幣、經驗會跟著扣回來。${x.ntd?'<br><span class="mu">💵 這筆有連動存摺台幣 '+n(Math.abs(x.ntd))+' 元，存摺那筆請另外到「💵 存摺」刪除。</span>':''}<br><span class="mu">刪除後無法復原。</span>`,'刪除'))return;
+  const e=parseNum($('#lg_e').value),c=parseNum($('#lg_c').value),m=parseNum($('#lg_m').value);if(isNaN(e)||isNaN(c)||isNaN(m))return toast('經驗、金幣和台幣請輸入正確數字',1);
+  if(await run(null,'editLog',{id:x.id,name:$('#lg_n').value,exp:e,coins:c,ntd:m,note:$('#lg_t').value})!==null)loadKidGame()}
+async function delLog(id){const x=delItems[id];if(!await ask(`<h3>刪除這筆紀錄？</h3>${esc(x.kid)}：${esc(x.name)}<br>金幣、經驗${x.ntd?'和連動的存摺台幣（'+(x.ntd>0?'+':'')+n(x.ntd)+' 元）':''}會一起恢復。<br><span class="mu">刪除後無法復原。</span>`,'刪除'))return;
   if(await run(null,'deleteLog',{id:x.id})!==null)loadKidGame()}
 async function loadKidBadge(){let r;try{r=await call('kidGame',st.kid)}catch(e){return toast(errMsg(e),1)}if(r.pet)cpReg(r.pet.types);const v=r.pet&&r.pet.now;
   $('#kidBody').innerHTML=`<div class="card"><h3>🐾 寵物</h3>${v?`<div style="display:flex;gap:10px;align-items:center">${petSvg(v.species,v.stage,{shiny:v.shiny,ver:v.ver,sick:v.sick,mood:v.mood,poops:v.poops},96)}<div style="flex:1"><b>${esc(v.name)}</b> <span class="mu">${v.typeName}・${v.stageName}${v.shiny?' ✨':''}</span>
