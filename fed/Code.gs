@@ -52,7 +52,7 @@ var DEFAULT_RULES = [
   ['core_cpi', '核心 CPI', 'Core CPI', 0, 0.17, 0.17, '月增率 3 個月平均對照年化 2%（0.17%）：高於 0.17% → 高於2%；小於等於 0.17% → 達標（不直接判定升降息）'],
   ['unrate', '失業率', 'UR', 2, 0, 0.5, '低於自然失業率（CBO 估計）且沒有比 3 個月前高 → 偏升息；觸發薩姆法則（3 個月平均比過去 12 個月最低點上升 ≥ 0.5 個百分點）→ 偏降息'],
   ['nfp', '非農', 'NFP', 0, '', '', '沒有公認固定升降息門檻，僅呈現數據、3 個月平均與市場預期'],
-  ['ahe', '時薪年增', 'AHE', 1, 3.5, 3.0, '年增率高於升息門檻 → 偏升息；低於降息門檻 → 偏降息'],
+  ['ahe', '時薪年增', 'AHE', 0, '', '', '沒有官方固定升降息門檻，僅呈現年增率、市場預期與 3%～3.5% 經驗參考區間'],
   ['icsa', '初領失業金', 'ICSA', 0, '', '', '沒有公認固定升降息門檻，僅呈現每週人數、4 週平均與市場預期'],
   ['wti', '油價', 'WTI', 0, '', '', '沒有公認固定升降息門檻，僅呈現每日價格、一年平均與走勢'],
   ['spx', '標普 500', 'SPX', 0, 20, -20, '市場公認牛熊定義（僅供觀察，不直接判定升降息）：牛市中自波段高點跌超過 20% 轉熊市；熊市中自波段低點漲超過 20% 轉牛市'],
@@ -200,7 +200,7 @@ function syncRuleNotes_(ss) {
   var sh = ss.getSheetByName('規則'), rows = sh.getDataRange().getValues();
   var legacy = {
     core_pce: [2.5, 2.5], pce: [2.5, 2.5], core_cpi: [0.25, 0.17], unrate: [0, 0.3],
-    nfp: [150, 50], icsa: [210, 250], wti: [10, -10], ppi: [3, 2], spx: ['', -10], fed_rate: [0.25, -0.25]
+    nfp: [150, 50], ahe: [3.5, 3], icsa: [210, 250], wti: [10, -10], ppi: [3, 2], spx: ['', -10], fed_rate: [0.25, -0.25]
   };
   function eq_(a, b) { return b === '' ? String(a).trim() === '' : (String(a).trim() !== '' && Number(a) === b); }
   DEFAULT_RULES.slice(1).forEach(function (d) {
@@ -505,12 +505,11 @@ function buildDashboard(data, rules, settings, schedule, forecasts, now, old) {
       rule: '最新 ' + wan_(L.v) + '，3 個月平均 ' + wan_(avg3) + '。此項沒有公認的固定升降息門檻，僅呈現數據與市場預期供對照觀察',
       spark: { type: 'bar', ref: null, pts: lastN_(nfp, 12).map(function (x) { return [x.m, Math.round(x.v)]; }) }, release: releaseInfo('nfp') };
   });
-  // 5. 時薪
+  // 5. 時薪（無官方固定升降息門檻，僅呈現數據、市場預期與 3%～3.5% 經驗參考區間）
   safe('ahe', function () {
-    var c = R('ahe'), L = aheY[aheY.length - 1];
-    var s = sig_(L.v > c.hike, L.v < c.cut);
-    return { name: c.name, abbr: c.abbr, display: pct_(L.v, 1), period: mLabel_(L.m), weight: c.weight, signal: s,
-      rule: '年增率 ' + pct_(L.v, 1) + '。規則：高於 ' + c.hike + '% → 偏升息；低於 ' + c.cut + '% → 偏降息',
+    var c = R('ahe'), L = aheY[aheY.length - 1], p3 = atOrBefore_(aheY, addMonths_(L.m, -3));
+    return { name: c.name, abbr: c.abbr, display: pct_(L.v, 1), period: mLabel_(L.m), weight: c.weight, signal: 0, badge: null,
+      rule: '年增率 ' + pct_(L.v, 1) + '（3 個月前 ' + pct_(p3, 1) + '）。聯準會沒有設定固定時薪門檻，僅呈現年增率、市場預期與 3%～3.5% 經驗參考區間供觀察',
       spark: { type: 'line', ref: null, pts: lastN_(aheY, 13).map(function (x) { return [x.m, r_(x.v, 2)]; }) }, release: releaseInfo('ahe') };
   });
   // 6. 初領失業金（每週，無公認固定升降息門檻，僅呈現數據與市場預期）
@@ -677,7 +676,7 @@ function buildDashboard(data, rules, settings, schedule, forecasts, now, old) {
         case 'unrate': if (natNow !== null) x.ref = { v: r_(natNow, 2), label: '自然失業率 ' + natNow.toFixed(1) + '%' }; ppChips(); break;
         case 'nfp': x.ref = { v: 0, label: '0（沒有新增）' };
           chips.push('3 個月平均 ' + wan_(avg_(vals.slice(-3)))); chips.push('1 年平均 ' + wan_(avg_(vals.slice(-12)))); break;
-        case 'ahe': x.band = { lo: 3, hi: 3.5, label: '3%～3.5%：和 2% 通膨相容' }; ppChips(); break;
+        case 'ahe': x.band = { lo: 3, hi: 3.5, label: '3%～3.5%：市場經驗參考區間' }; ppChips(); break;
         case 'icsa': {
           var avIcsa = avg_(vals), avg4Icsa = avg_(vals.slice(-4));
           x.ref = { v: Math.round(avIcsa), label: '一年平均 ' + wanNum_(avIcsa) };
