@@ -2246,7 +2246,7 @@ function cmbLine(g,mx){if(!(mx>=2))return '';let old=0;try{old=+localStorage.get
   return `<div class="mu" style="margin-top:4px">🔥 最高連擊 ×${mx}${mx>old?(old?'<b class="red">（新紀錄！）</b>':''):`（你的紀錄 ×${old}）`}</div>`}
 function resExtra(r){if(!r)return '';return `${r.stars?`<div style="margin:6px 0">${starRow(r.stars,1)}</div>${r.newStars?'<div class="mnew" style="font-size:16px">✨ 拿到新星星了！</div>':''}`:''}${r.chal?'<div class="chok">🎯 今日挑戰成功！金幣 ×2</div>':''}${r.weekBest&&!r.newBest?'<div class="mnew" style="font-size:16px">🏆 本週新紀錄！排行榜更新了</div>':''}`}
 const backBtn=()=>`<button class="back" onclick="gmQuit()">‹ 遊樂區</button>`;
-async function gmQuit(){if(GM&&GM.live&&!await ask('<h3>要離開嗎？</h3>這一場不會算成績喔。','離開'))return;if(GM)GM.dead=true;GM=null;go('play')}
+async function gmQuit(){if(GM&&GM.live&&!await ask('<h3>要離開嗎？</h3>這一場不會算成績喔。','離開'))return;if(GM){if(GM.cleanup)try{GM.cleanup()}catch(e){}GM.dead=true}GM=null;document.body.classList.remove('arcfs');go('play')}
 function gmLevels(g){if(g==='battle')return btIntro();if(GM)GM.dead=true;GM=null;const info=GMS.find(x=>x[0]===g),x=GI(),b=x.best[g]||{};
   $('#pg-gm').innerHTML=`${backBtn()}<div class="sign"><h3>${info[1]} ${info[2]}</h3></div><div class="card"><div class="mu">${GHELP[g]} 今天還有 <b class="gold">${x.left[g]==null?(x.dailyBy[g]||x.daily):x.left[g]}</b> 場有獎勵。</div>${g==='p24'?'<button class="go wide" style="margin-top:10px;background:#ffb347;box-shadow:0 4px 0 #c47a1a" onclick="p24Tips()">📖 24 點小技巧（先看這個！）</button>':''}</div>
   <div class="mlv">${GLV[g].map((l,i)=>`<button class="mlb" onclick="gmStart('${g}',${i+1})"><b>Lv${i+1} ${starRow(starOf(g,i+1))}</b><span>${l[0]}</span><small>${l[1]}${b[i+1]?'・最佳 '+(g==='sudoku'?fmtT(b[i+1]):b[i+1]+(g==='p24'?' / 5':g==='cash'?' / 7':' / 10')):''}</small></button>`).join('')}</div>`;
@@ -2341,13 +2341,14 @@ function btAns(i){const M=GM;if(!M||M.g!=='battle'||M.lock||M.done)return;M.lock
 function btEnd(win){const M=GM;if(!M||M.over)return;M.over=true;M.live=false;clearInterval(M.ti);document.body.classList.remove('arcfs');if(win)sfx('levelup');
   gmEnd('battle',M.lv,M.c,M.w,0,`<div style="margin:6px 0">${petSvg(M.p.species,M.p.stage,{shiny:M.p.shiny},90)}</div><div class="mbig">${win?'全破 🏆':M.c+'<small> 關</small>'}</div><div class="mu">${esc(M.p.name)} ${win?'打敗了海龍王！':'打倒了 '+M.c+' 隻怪獸'}・答錯 ${M.w} 題</div>`)}
 // ===== 街機區：海底貪吃鰻、方塊堆堆樂（每天第 1 場有金幣，之後玩排行榜） =====
-const ARC={snake:['🐍','海底貪吃鰻','吃星星越長越厲害','#2fae6a','節'],tetris:['🧱','方塊堆堆樂','排滿一行就消掉','#8a5cd8','行']};
-const ARC_HELP={snake:'小鰻魚吃 ⭐ 小星星長 1 節，吃 🌟 金星星長 3 節（金星星一下子就會消失，要快！）。撞到牆或咬到自己就結束，越長跑越快。用下面的方向鍵，或在海底畫面上滑動轉彎。',
+const ARC={td:['🏰','海島守衛戰','蓋防禦塔守住海島城堡','#d97706','波'],snake:['🐍','海底貪吃鰻','吃星星越長越厲害','#2fae6a','節'],tetris:['🧱','方塊堆堆樂','排滿一行就消掉','#8a5cd8','行']};
+const ARC_HELP={td:'點草地上的石座建造哨塔、重砲、冰塔或電塔，升級防禦塔擋住 20 波怪物與深淵巨龍！右下角有「隕石轟炸」和「全場冰凍」大招，破關還能繼續挑戰無盡模式拚排行榜！',
+ snake:'小鰻魚吃 ⭐ 小星星長 1 節，吃 🌟 金星星長 3 節（金星星一下子就會消失，要快！）。撞到牆或咬到自己就結束，越長跑越快。用下面的方向鍵，或在海底畫面上滑動轉彎。',
  tetris:'方塊從上面掉下來，左右移動、旋轉，把一整行排滿就會消掉。消越多行越快。點一下畫面也可以旋轉、往下滑直接落下。'};
-const ARC_RW={snake:'每長 3 節 = 1 金幣，最多 15 金幣',tetris:'每消 2 行 = 1 金幣，最多 15 金幣'};
-let AB='snake';
+const ARC_RW={td:'每守住 1 波 = 1 金幣，最多 15 金幣',snake:'每長 3 節 = 1 金幣，最多 15 金幣',tetris:'每消 2 行 = 1 金幣，最多 15 金幣'};
+let AB='td';
 function arcInfo(g){const a=ARC[g];return [g,a[0],a[1],a[2],a[3]]}
-function boardVal(g,x){return g==='snake'?n(x.c)+' 節':g==='tetris'?n(x.c)+' 行'+(x.t?`<small>・${n(x.t)} 分</small>`:''):g==='math'?`Lv${x.lv}・${x.c} 題`:g==='sudoku'?`Lv${x.lv}・${fmtT(x.t)}`:`Lv${x.lv}・${x.c}/${g==='p24'?5:g==='cash'?7:10}`}
+function boardVal(g,x){return g==='snake'?n(x.c)+' 節':g==='tetris'?n(x.c)+' 行'+(x.t?`<small>・${n(x.t)} 分</small>`:''):g==='td'?n(x.c)+' 波'+(x.t?`<small>・${n(x.t)} 分</small>`:''):g==='math'?`Lv${x.lv}・${x.c} 題`:g==='sudoku'?`Lv${x.lv}・${fmtT(x.t)}`:`Lv${x.lv}・${x.c}/${g==='p24'?5:g==='cash'?7:10}`}
 function arcBoard(){const A=G.arcade||{list:{}},L=(A.list||{})[AB]||[],ALL=Object.keys(ARC).map(g=>[g,ARC[g][0],ARC[g][1]]).concat(GMS.map(g=>[g[0],g[1],g[2]]));
   return `<div class="row"><h3>🏆 本週排行榜</h3><span class="mu">${A.from?A.from.slice(5).replace('-','/')+'～'+A.to.slice(5).replace('-','/'):''}</span></div>
   <div class="abtab">${ALL.map(g=>`<button class="${g[0]===AB?'on':''}" onclick="AB='${g[0]}';$('#arcB').innerHTML=arcBoard()">${g[1]} ${g[2]}</button>`).join('')}</div>${ARC[AB]?'':'<div class="mu" style="margin:2px 0 4px">等級越高、答對越多（數獨越快）排越前面</div>'}
@@ -2358,7 +2359,17 @@ function arcIntro(g){if(GM)GM.dead=true;GM=null;const a=ARC[g],x=GI(),b=(x.best[
    <div class="row" style="margin-top:8px"><span>🏆 最佳 <b>${n(b)}</b> ${a[4]}</span><span>📅 本週 <b>${n(wb)}</b> ${a[4]}</span></div></div>
   <button class="go wide" style="font-size:20px;padding:14px;background:${a[3]};box-shadow:0 5px 0 #0003" onclick="arcStart('${g}')">▶ 開始</button>`;
   if(st.tab!=='gm')go('gm');window.scrollTo(0,0)}
-function arcStart(g){if(GM)GM.dead=true;document.body.classList.add('arcfs');(g==='snake'?snStart:ttStart)();window.scrollTo(0,0)}
+function arcStart(g){if(GM){if(GM.cleanup)try{GM.cleanup()}catch(e){}GM.dead=true}document.body.classList.add('arcfs');(g==='snake'?snStart:g==='tetris'?ttStart:tdStart)();window.scrollTo(0,0)}
+function tdLoadOne(src,fb){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{if(!fb)return no();const s2=document.createElement('script');s2.src=fb;s2.onload=ok;s2.onerror=no;document.head.appendChild(s2)};document.head.appendChild(s)})}
+function tdLoadScript(){const p=window.THREE?Promise.resolve():tdLoadOne('arcade/three.min.js','https://boyi05.github.io/arcade/three.min.js');return p.then(()=>window.TDData?Promise.resolve():tdLoadOne('arcade/td_data.js?v=7','https://boyi05.github.io/arcade/td_data.js?v=7')).then(()=>window.TDGame?Promise.resolve():tdLoadOne('arcade/td.js?v=7','https://boyi05.github.io/arcade/td.js?v=7'))}
+function tdStart(){const x0=GI(),best=(x0.best.td||{})[1]||0;GM={g:'td',lv:1,live:true};
+ $('#pg-gm').innerHTML='<div class="card" style="text-align:center;padding:36px 16px"><div style="font-size:44px">🏰</div><h3>正在載入海島守衛戰…</h3></div>';
+ tdLoadScript().then(()=>{if(!GM||GM.dead||GM.g!=='td')return;const base=location.hostname.indexOf('googleusercontent')>=0?'https://boyi05.github.io/arcade/td/':'arcade/td/';
+  const myPets=(G&&G.bpets||[]).map(p=>({species:p.species,name:p.name,color:p.color||''}));
+  const inst=window.TDGame.mount($('#pg-gm'),{assetBase:base,bestWaves:best,pets:myPets,muted:!PSOUND,
+   onQuit:()=>gmQuit(),
+   onFinish:res=>{document.body.classList.remove('arcfs');gmEnd('td',1,res.waves,0,res.score,`<div class="mbig">${res.waves}<small> 波</small></div><div class="mu">${res.victory?'🏆 成功擊退深淵巨龍！':'總分 '+n(res.score)+' 分'}</div>`)}});
+  GM.cleanup=()=>inst&&inst.destroy()}).catch(()=>{toast('載入海島守衛戰失敗，請檢查網路',1);document.body.classList.remove('arcfs');go('play')})}
 // 按住可以連續動（方塊左右、加速）
 function holdBtn(el,fn,rep){let t1=0,t2=0;const stop=()=>{clearTimeout(t1);clearInterval(t2)};
   el.addEventListener('pointerdown',e=>{e.preventDefault();stop();fn();if(rep)t1=setTimeout(()=>{t2=setInterval(fn,rep)},200)});
