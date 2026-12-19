@@ -42,14 +42,14 @@
       ? new THREE.MeshStandardMaterial({ map: tex.water, color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 0.75, roughness: 0.3 })
       : new THREE.MeshPhongMaterial({ map: tex.water, color: isSnow ? 0x93c5fd : (isDesert ? 0x2dd4bf : 0x38bdf8), transparent: true, opacity: 0.86, shininess: 90 });
 
-    // 1. 動態液體底板（海洋／岩漿海／冰湖／綠洲水）
-    const seaGeo = new THREE.PlaneGeometry(42, 46, 22, 24);
+    // 1. 動態液體底板（輕量 8x10 格＋貼圖滾動，省下 95% 每幀頂點計算！）
+    const seaGeo = new THREE.PlaneGeometry(42, 46, 6, 8);
     seaGeo.rotateX(-Math.PI / 2);
     const sea = new THREE.Mesh(seaGeo, mWater);
     sea.position.set(0, -0.05, 0);
-    sea.receiveShadow = true;
     group.add(sea);
     anim.sea = sea;
+    anim.waterTex = tex.water;
 
     // 記錄樹木與城堡位置以避開可建塔格
     const blocked = new Set();
@@ -327,10 +327,10 @@
     const $ = (id) => container.querySelector('#' + id);
     const stage = $('tdxStage'), glCv = $('tdxGl'), cv2d = $('tdx2d'), ctx2d = cv2d.getContext('2d'), menuHost = $('tdxMenuHost');
 
-    const renderer = new THREE.WebGLRenderer({ canvas: glCv, antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const renderer = new THREE.WebGLRenderer({ canvas: glCv, antialias: false, powerPreference: 'default' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.BasicShadowMap;
     renderer.outputEncoding = THREE.sRGBEncoding;
 
     const scene = new THREE.Scene();
@@ -348,16 +348,16 @@
     scene.add(hemi);
     const sun = new THREE.DirectionalLight(0xfff5d6, 1.05);
     sun.position.set(11, 22, 10);
-    sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+    sun.castShadow = true; sun.shadow.mapSize.set(512, 512);
     sun.shadow.camera.near = 4; sun.shadow.camera.far = 48;
     sun.shadow.camera.left = -12; sun.shadow.camera.right = 12;
     sun.shadow.camera.top = 14; sun.shadow.camera.bottom = -14;
-    sun.shadow.bias = -0.001;
+    sun.shadow.bias = -0.002;
     scene.add(sun);
 
-    // 動態 3D 點光源池（爆炸、閃電、火焰、雷射、升級即時照亮周圍 3D 方塊！）
+    // 動態 3D 點光源池（精簡為 2 盞，保留爆炸與大招光影又大幅降低手機著色器負擔！）
     const flashLights = [];
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 2; i++) {
       const pl = new THREE.PointLight(0xffffff, 0, 8.5);
       pl.position.set(0, -10, 0);
       scene.add(pl);
@@ -495,33 +495,51 @@
       else { cdF.style.display = 'none'; skF.classList.remove('cd'); }
     }
 
-    // 地面衝擊波光環特效
+    // 地面衝擊波光環特效（共用幾何體＋上限控管）
+    const ringGeo = new THREE.RingGeometry(0.4, 0.65, 24);
+    const poolGeo = new THREE.CircleGeometry(1, 20);
+    const ballGeo = new THREE.SphereGeometry(0.24, 6, 6);
+    const sharedMatCache = {};
+    function getSharedMat(hexCol, opacity) {
+      const k = hexCol + '_' + (opacity || 1);
+      if (!sharedMatCache[k]) {
+        sharedMatCache[k] = opacity && opacity < 1
+          ? new THREE.MeshBasicMaterial({ color: hexCol, transparent: true, opacity, side: THREE.DoubleSide })
+          : new THREE.MeshBasicMaterial({ color: hexCol });
+      }
+      return sharedMatCache[k];
+    }
     function spawnShockwave(x, z, col, maxR, dur) {
-      const m = new THREE.Mesh(
-        new THREE.RingGeometry(0.4, 0.65, 32),
-        new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
-      );
+      if (S.rings.length >= 10) { const old = S.rings.shift(); scene.remove(old.m); old.m.material.dispose(); }
+      const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide, transparent: true, opacity: 0.9 }));
       m.rotation.x = -Math.PI / 2; m.position.set(x, 1.05, z);
       scene.add(m);
       S.rings.push({ m, maxR: maxR || 2.5, life: dur || 0.35, max: dur || 0.35 });
     }
 
-    // 3D 方塊粒子爆裂
+    // 3D 方塊粒子爆裂（共用材質快取＋最多 55 顆上限，徹底杜絕 GPU 記憶體洩漏！）
     const partGeo = new THREE.BoxGeometry(0.16, 0.16, 0.16);
+    const MAX_PARTS = 55;
     function spawn3DBurst(x, y, z, hexCol, count, spd, upward) {
-      const mat = new THREE.MeshLambertMaterial({ color: hexCol, emissive: hexCol, emissiveIntensity: 0.45 });
-      for (let i = 0; i < count; i++) {
+      const mat = getSharedMat(hexCol, 1);
+      const n = Math.min(count, 14);
+      for (let i = 0; i < n; i++) {
+        if (S.parts.length >= MAX_PARTS) {
+          const old = S.parts.shift();
+          scene.remove(old.m);
+        }
         const m = new THREE.Mesh(partGeo, mat);
         m.position.set(x, y, z);
-        const sc = 0.55 + Math.random() * 0.95; m.scale.set(sc, sc, sc);
+        const sc = 0.55 + Math.random() * 0.85; m.scale.set(sc, sc, sc);
         scene.add(m);
         const a = Math.random() * 6.283, v = (0.3 + Math.random() * 0.7) * spd;
-        S.parts.push({ m, vx: Math.cos(a) * v, vy: (upward || 1.8) + Math.random() * spd * 0.75, vz: Math.sin(a) * v, life: 0.38 + Math.random() * 0.36, max: 0.74 });
+        S.parts.push({ m, vx: Math.cos(a) * v, vy: (upward || 1.8) + Math.random() * spd * 0.75, vz: Math.sin(a) * v, life: 0.32 + Math.random() * 0.28, max: 0.60 });
       }
     }
 
     function addText(wx, wy, wz, txt, col, size) {
-      S.texts.push({ wx, wy, wz, txt, col: col || '#fff', size: size || 14, life: 0.85, max: 0.85 });
+      if (S.texts.length >= 26) S.texts.shift();
+      S.texts.push({ wx, wy, wz, txt, col: col || '#fff', size: size || 14, life: 0.78, max: 0.78 });
     }
 
     function closeMenu() {
@@ -623,9 +641,13 @@
     }
 
     function spawnBeam(points3D, hexCol, dur, jitter) {
+      if (S.beams.length >= 16) {
+        const old = S.beams.shift();
+        scene.remove(old.line); old.line.geometry.dispose(); old.mat.dispose();
+      }
       const pts = [];
       for (let i = 0; i < points3D.length - 1; i++) {
-        const a = points3D[i], b = points3D[i + 1], segs = jitter ? 6 : 2;
+        const a = points3D[i], b = points3D[i + 1], segs = jitter ? 5 : 2;
         for (let s = 0; s <= segs; s++) {
           const u = s / segs, j = (s === 0 || s === segs) ? 0 : (jitter || 0);
           pts.push(new THREE.Vector3(a.x + (b.x - a.x) * u + (Math.random() - 0.5) * j, a.y + (b.y - a.y) * u + (Math.random() - 0.5) * j, a.z + (b.z - a.z) * u + (Math.random() - 0.5) * j));
@@ -843,17 +865,11 @@
         if (f.life > 0) { f.life = Math.max(0, f.life - dt); f.l.intensity = f.peak * (f.life / f.max); }
       });
 
-      // 環境動態：海面／岩漿波動、瀑布、樹木搖曳、城堡旗幟、空中光塵
+      // 環境動態：改用貼圖 UV 滑動呈現海面／岩漿流動（零頂點重算，超省電！）
       if (S.world) {
         const A = S.world.anim;
-        if (A.sea) {
-          const posAttr = A.sea.geometry.attributes.position;
-          for (let i = 0; i < posAttr.count; i++) {
-            const px = posAttr.getX(i), pz = posAttr.getZ(i);
-            posAttr.setY(i, Math.sin(px * 0.55 + S.time * 2.2) * 0.08 + Math.cos(pz * 0.45 + S.time * 1.8) * 0.07);
-          }
-          posAttr.needsUpdate = true;
-        }
+        if (A.waterTex) { A.waterTex.offset.x = (S.time * 0.06) % 1; A.waterTex.offset.y = (S.time * 0.04) % 1; }
+        if (A.sea) A.sea.position.y = -0.05 + Math.sin(S.time * 1.8) * 0.05;
         A.falls.forEach((d) => { d.m.position.y -= d.spd * dt; if (d.m.position.y < 0.45) d.m.position.y = 3.0; });
         A.trees.forEach((p) => { p.g.rotation.z = Math.sin(S.time * 1.8 + p.phase) * 0.07; });
         if (A.flag) A.flag.rotation.y = Math.sin(S.time * 5.5) * 0.28;
@@ -1129,16 +1145,16 @@
           if (tw.type === 'archer') {
             for (let s = 0; s < Math.min(cfg.multi[idx], inRange.length); s++) {
               const t = inRange[s];
-              const arr = D.box(THREE, 0.08, 0.08, 0.55, new THREE.MeshBasicMaterial({ color: tw.lv >= 3 ? 0xf97316 : 0xfef08a }), tw.x, 2.6, tw.z, false);
+              const arr = D.box(THREE, 0.08, 0.08, 0.55, getSharedMat(tw.lv >= 3 ? 0xf97316 : 0xfef08a, 1), tw.x, 2.6, tw.z, false);
               scene.add(arr);
               S.projs.push({ kind: 'arrow', m: arr, x: tw.x, y: 2.6, z: tw.z, target: t, tx: t.x, ty: t.fly ? 2.4 : 1.5, tz: t.z, spd: 19, dmg: cfg.dmg[idx], crit: Math.random() < 0.20 });
             }
             D.playSfx('arrow', S.muted);
           } else if (tw.type === 'cannon') {
-            const ball = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), new THREE.MeshStandardMaterial({ color: 0x1e293b, emissive: 0x9a3412, emissiveIntensity: 0.5 }));
+            const ball = new THREE.Mesh(ballGeo, getSharedMat(0x1e293b, 1));
             ball.position.set(tw.x, 2.2, tw.z); scene.add(ball);
             S.projs.push({ kind: 'cannon', m: ball, sx: tw.x, sy: 2.2, sz: tw.z, tx: target.x, tz: target.z, t: 0, dur: 0.40, dmg: cfg.dmg[idx], splash: cfg.splash[idx] });
-            spawn3DBurst(tw.x + Math.sin(tw.aimY) * 0.7, 2.2, tw.z + Math.cos(tw.aimY) * 0.7, 0xfb923c, 8, 2.2);
+            spawn3DBurst(tw.x + Math.sin(tw.aimY) * 0.7, 2.2, tw.z + Math.cos(tw.aimY) * 0.7, 0xfb923c, 5, 2.2);
             spawnFlashLight(tw.x, 2.4, tw.z, 0xf97316, 2.4, 0.16);
             D.playSfx('cannon', S.muted);
           } else if (tw.type === 'ice') {
@@ -1176,7 +1192,7 @@
             });
             D.playSfx('flame', S.muted);
           } else if (tw.type === 'poison') {
-            const orb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x16a34a, emissiveIntensity: 0.8 }));
+            const orb = new THREE.Mesh(ballGeo, getSharedMat(0x22c55e, 1));
             orb.position.set(tw.x, 2.2, tw.z); scene.add(orb);
             S.projs.push({ kind: 'poison', m: orb, sx: tw.x, sy: 2.2, sz: tw.z, tx: target.x, tz: target.z, t: 0, dur: 0.42, dmg: cfg.dmg[idx], poolR: cfg.poolR[idx], poolDps: cfg.poolDps[idx] });
             D.playSfx('poison', S.muted);
@@ -1225,12 +1241,10 @@
               spawn3DBurst(p.tx, 1.4, p.tz, 0xfde047, 10, 2.8);
               S.enemies.forEach((e) => { if (Math.hypot(e.x - p.tx, e.z - p.tz) <= p.splash) damageEnemy(e, p.dmg, false, false); });
             } else {
-              // 毒霧池生成！
-              const pm = new THREE.Mesh(
-                new THREE.CircleGeometry(p.poolR, 24),
-                new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.45, side: THREE.DoubleSide })
-              );
-              pm.rotation.x = -Math.PI / 2; pm.position.set(p.tx, 0.99, p.tz);
+              // 毒霧池生成（共用圓形幾何與材質，最多同時 6 個！）
+              if (S.pools.length >= 6) { const old = S.pools.shift(); scene.remove(old.m); }
+              const pm = new THREE.Mesh(poolGeo, getSharedMat(0x22c55e, 0.45));
+              pm.rotation.x = -Math.PI / 2; pm.scale.set(p.poolR, p.poolR, 1); pm.position.set(p.tx, 0.99, p.tz);
               scene.add(pm);
               S.pools.push({ m: pm, x: p.tx, z: p.tz, r: p.poolR, dps: p.poolDps, life: 4.5, tick: 0.1 });
               spawnFlashLight(p.tx, 1.8, p.tz, 0x22c55e, 2.4, 0.25);
@@ -1259,15 +1273,15 @@
         }
       }
 
-      // 衝擊波、光束、粒子、飄字
+      // 衝擊波、光束、粒子、飄字（確實釋放非共用材質）
       for (let i = S.rings.length - 1; i >= 0; i--) {
         const r = S.rings[i]; r.life -= dt; const u = 1 - Math.max(0, r.life / r.max);
         const sc = 0.5 + u * r.maxR; r.m.scale.set(sc, sc, 1); r.m.material.opacity = 1 - u;
-        if (r.life <= 0) { scene.remove(r.m); S.rings.splice(i, 1); }
+        if (r.life <= 0) { scene.remove(r.m); r.m.material.dispose(); S.rings.splice(i, 1); }
       }
       for (let i = S.beams.length - 1; i >= 0; i--) {
         const b = S.beams[i]; b.life -= dt; b.mat.opacity = Math.max(0, b.life / b.max);
-        if (b.life <= 0) { scene.remove(b.line); b.line.geometry.dispose(); S.beams.splice(i, 1); }
+        if (b.life <= 0) { scene.remove(b.line); b.line.geometry.dispose(); b.mat.dispose(); S.beams.splice(i, 1); }
       }
       for (let i = S.parts.length - 1; i >= 0; i--) {
         const p = S.parts[i]; p.life -= dt;

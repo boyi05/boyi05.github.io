@@ -449,8 +449,12 @@
     return { groundTop, dirt, groundSide, shore, cobble, stone, wood, water };
   }
 
+  // 共用單一單位方塊幾何體與材質快取（避免每建一隻怪就 new 十幾個 Geometry/Material 造成手機發熱與記憶體洩漏！）
+  let UNIT_BOX = null;
   function box(THREE, w, h, d, mat, x, y, z, cast) {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    if (!UNIT_BOX) UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
+    const m = new THREE.Mesh(UNIT_BOX, mat);
+    m.scale.set(w, h, d);
     m.position.set(x || 0, y || 0, z || 0);
     if (cast !== false) { m.castShadow = true; m.receiveShadow = true; }
     return m;
@@ -683,6 +687,11 @@
     iceBox.position.y = type === 'dragon' ? 1.65 : 0.65; iceBox.visible = false;
     root.add(iceBox);
     const s = ENEMIES[type].scale; root.scale.set(s, s, s);
+    // 怪物改用輕量腳底陰影塊，不吃昂貴的即時陰影貼圖，30 波怪海手機也不發燙！
+    root.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
+    const sh = new THREE.Mesh(UNIT_BOX || new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28 }));
+    sh.scale.set(0.75, 0.03, 0.75); sh.position.set(0, 0.02, 0);
+    root.add(sh);
     return { root, parts, mats, iceBox };
   }
 
