@@ -2365,11 +2365,12 @@ function tdLoadScript(){const p=window.THREE?Promise.resolve():tdLoadOne('arcade
 function tdStart(){const x0=GI(),best=(x0.best.td||{})[1]||0;GM={g:'td',lv:1,live:true};
  $('#pg-gm').innerHTML='<div class="card" style="text-align:center;padding:36px 16px"><div style="font-size:44px">🏰</div><h3>正在載入海島守衛戰…</h3></div>';
  tdLoadScript().then(()=>{if(!GM||GM.dead||GM.g!=='td')return;const base=location.hostname.indexOf('googleusercontent')>=0?'https://boyi05.github.io/arcade/td/':'arcade/td/';
-  const myPets=(G&&G.bpets||[]).map(p=>({species:p.species,name:p.name,color:p.color||''}));
+  const verMap={'0':'blue',a:'purple',b:'rose',c:'mint'};
+  const myPets=(typeof btPets==='function'?btPets():((G&&G.bpets&&G.bpets.list)||[])).map(p=>({species:p.species,name:p.name,color:verMap[p.ver]||''}));
   const inst=window.TDGame.mount($('#pg-gm'),{assetBase:base,bestWaves:best,pets:myPets,muted:!PSOUND,
    onQuit:()=>gmQuit(),
    onFinish:res=>{document.body.classList.remove('arcfs');gmEnd('td',1,res.waves,0,res.score,`<div class="mbig">${res.waves}<small> 波</small></div><div class="mu">${res.victory?'🏆 成功擊退深淵巨龍！':'總分 '+n(res.score)+' 分'}</div>`)}});
-  GM.cleanup=()=>inst&&inst.destroy()}).catch(()=>{toast('載入海島守衛戰失敗，請檢查網路',1);document.body.classList.remove('arcfs');go('play')})}
+  GM.cleanup=()=>inst&&inst.destroy()}).catch(e=>{toast('載入海島守衛戰失敗：'+(e&&e.message||'請檢查網路'),1);document.body.classList.remove('arcfs');go('play')})}
 // 按住可以連續動（方塊左右、加速）
 function holdBtn(el,fn,rep){let t1=0,t2=0;const stop=()=>{clearTimeout(t1);clearInterval(t2)};
   el.addEventListener('pointerdown',e=>{e.preventDefault();stop();fn();if(rep)t1=setTimeout(()=>{t2=setInterval(fn,rep)},200)});
