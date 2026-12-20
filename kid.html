@@ -159,24 +159,24 @@ h3{margin:0 0 8px;font-size:17px}
 .tt-pad .abtn .bb{background:linear-gradient(180deg,#a855f7,#7e22ce);box-shadow:0 6px 0 #4c1d95;transition:opacity .18s}
 .tt-pad .abtn .bb.used{opacity:.48}
 /* ===== 海底貪吃鰻：全螢幕大型電玩街機機台 ===== */
-.snfs{background:radial-gradient(circle at 50% 15%,#14233d,#050810 78%)!important;padding-bottom:0!important;overflow:hidden}
+.snfs{background:radial-gradient(circle at 50% 15%,#14233d,#050810 78%)!important;padding-bottom:0!important;overflow:hidden;overscroll-behavior:none;touch-action:none}
 .snfs main{padding:0!important;max-width:440px!important}
 .snfs #pg-gm{padding:0!important}
-.sn-cab{position:relative;display:flex;flex-direction:column;justify-content:space-between;min-height:100dvh;max-width:430px;margin:0 auto;padding:6px 8px 10px;background:linear-gradient(90deg,#101622,#1d2638 8%,#141b29 50%,#1d2638 92%,#101622);border-left:2px solid #2e3c56;border-right:2px solid #2e3c56;box-shadow:inset 0 0 28px #000a,0 0 40px #000c;box-sizing:border-box;user-select:none;-webkit-user-select:none}
+.sn-cab{position:relative;display:flex;flex-direction:column;justify-content:space-between;height:100dvh;max-width:430px;margin:0 auto;padding:4px 8px 0;background:linear-gradient(90deg,#101622,#1d2638 8%,#141b29 50%,#1d2638 92%,#101622);border-left:2px solid #2e3c56;border-right:2px solid #2e3c56;box-shadow:inset 0 0 28px #000a,0 0 40px #000c;box-sizing:border-box;user-select:none;-webkit-user-select:none;touch-action:none}
 .sn-cab.fever .sn-mq-wrap{box-shadow:0 0 22px #f43f5ecc,0 0 8px #fde047cc;border-color:#fde047}
 .sn-cab.fever .sn-bezel{border-color:#fde047;box-shadow:0 0 24px #f43f5ecc,inset 0 0 18px #fde04755;animation:snFev .55s ease-in-out infinite}
 @keyframes snFev{50%{border-color:#fb7185;box-shadow:0 0 30px #fde047cc,inset 0 0 20px #f43f5e55}}
-.sn-mq-wrap{position:relative;border-radius:12px;overflow:hidden;border:2px solid #38bdf899;background:#050b16;box-shadow:0 0 16px #38bdf855,inset 0 0 12px #000;height:68px;flex:none}
+.sn-mq-wrap{position:relative;border-radius:10px;overflow:hidden;border:2px solid #38bdf899;background:#050b16;box-shadow:0 0 14px #38bdf855,inset 0 0 10px #000;height:48px;flex:none}
 .sn-mq-img{width:100%;height:100%;object-fit:cover;display:block}
-.sn-topbtn{position:absolute;top:6px;z-index:4;width:30px;height:30px;border-radius:8px;border:1.5px solid #67d6ff88;background:#071324cc;color:#e0f4ff;font-size:15px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px #0008;backdrop-filter:blur(4px);padding:0}
-.sn-topbtn:active{transform:scale(.92)}
+.sn-topbtn{position:absolute;top:50%;transform:translateY(-50%);z-index:4;width:28px;height:28px;border-radius:8px;border:1.5px solid #67d6ff88;background:#071324cc;color:#e0f4ff;font-size:14px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px #0008;backdrop-filter:blur(4px);padding:0}
+.sn-topbtn:active{transform:translateY(-50%) scale(.92)}
 .sn-topbtn.l{left:6px}.sn-topbtn.r{right:6px}
-.sn-ledbar{display:flex;align-items:center;gap:6px;margin:5px 0 4px;padding:4px 6px;border-radius:10px;background:linear-gradient(180deg,#182030,#0d121d);border:1.5px solid #2c3a52;box-shadow:inset 0 2px 6px #000a;flex:none}
-.sn-spk{width:28px;height:26px;flex:none;border-radius:5px;background:repeating-linear-gradient(180deg,#06090f 0 2px,#253247 2px 5px);border:1px solid #0008;box-shadow:inset 0 1px 3px #000}
-.sn-leds{flex:1;display:grid;grid-template-columns:1.25fr 1.25fr .7fr;gap:4px;background:#070406;border:1.5px solid #3b1c20;border-radius:7px;padding:3px 6px;box-shadow:inset 0 0 12px #000,0 0 8px #ff3b3022}
-.sn-led{text-align:center;line-height:1.1}
-.sn-led small{display:block;font-size:9px;letter-spacing:1px;color:#ff9b7a;font-weight:800}
-.sn-led b{display:block;font-family:"Courier New",Consolas,monospace;font-size:17px;font-weight:900;letter-spacing:1.5px;color:#ff5a26;text-shadow:0 0 8px #ff4500cc,0 0 2px #ffd0a0}
+.sn-ledbar{display:flex;align-items:center;gap:6px;margin:3px 0;padding:3px 6px;border-radius:9px;background:linear-gradient(180deg,#182030,#0d121d);border:1.5px solid #2c3a52;box-shadow:inset 0 2px 6px #000a;flex:none}
+.sn-spk{width:26px;height:22px;flex:none;border-radius:5px;background:repeating-linear-gradient(180deg,#06090f 0 2px,#253247 2px 5px);border:1px solid #0008;box-shadow:inset 0 1px 3px #000}
+.sn-leds{flex:1;display:grid;grid-template-columns:1.25fr 1.25fr .7fr;gap:4px;background:#070406;border:1.5px solid #3b1c20;border-radius:6px;padding:2px 6px;box-shadow:inset 0 0 10px #000,0 0 8px #ff3b3022}
+.sn-led{text-align:center;line-height:1.05}
+.sn-led small{display:block;font-size:8.5px;letter-spacing:1px;color:#ff9b7a;font-weight:800}
+.sn-led b{display:block;font-family:"Courier New",Consolas,monospace;font-size:15px;font-weight:900;letter-spacing:1.2px;color:#ff5a26;text-shadow:0 0 8px #ff4500cc,0 0 2px #ffd0a0}
 .sn-led.hi b{color:#ffae24;text-shadow:0 0 8px #ff9900bb}
 .sn-led.ln b{color:#38f2ff;text-shadow:0 0 8px #00d4ffcc}
 .sn-bezel{position:relative;flex:none;margin:0 auto;padding:5px;border-radius:16px;background:linear-gradient(160deg,#1b2538,#0a101b);border:2.5px solid #38bdf8cc;box-shadow:0 0 18px #38bdf855,inset 0 0 14px #000c}
@@ -188,14 +188,14 @@ h3{margin:0 0 8px;font-size:17px}
 .sn-banner.show{opacity:1;transform:translateY(0)}
 .sn-banner.gold{background:linear-gradient(90deg,#f59e0bf0,#fde047f6,#fb923cf0);color:#3b1d00;text-shadow:none;box-shadow:0 3px 16px #fbbf24bb}
 .sn-banner.pink{background:linear-gradient(90deg,#db2777f0,#f43f5ef6,#fb923cf0);color:#fff;box-shadow:0 3px 18px #f43f5ecc}
-.sn-dash{display:flex;align-items:center;gap:6px;margin:5px 0 4px;padding:5px 7px;border-radius:11px;background:linear-gradient(180deg,#1a2436,#0e1522);border:1.5px solid #30425f;box-shadow:inset 0 1px 0 #ffffff18,0 2px 8px #0008;flex:none}
-.sn-lvl{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:46px;padding:3px 6px;border-radius:8px;background:#060b14;border:1.5px solid #fbbf2466;line-height:1.05;box-shadow:inset 0 0 8px #000}
-.sn-lvl small{font-size:9px;color:#fcd34d;letter-spacing:.5px}.sn-lvl b{font-size:15px;color:#ffe66d;text-shadow:0 0 8px #f59e0baa}
+.sn-dash{display:flex;align-items:center;gap:6px;margin:3px 0;padding:4px 7px;border-radius:10px;background:linear-gradient(180deg,#1a2436,#0e1522);border:1.5px solid #30425f;box-shadow:inset 0 1px 0 #ffffff18,0 2px 8px #0008;flex:none}
+.sn-lvl{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:44px;padding:2px 5px;border-radius:7px;background:#060b14;border:1.5px solid #fbbf2466;line-height:1.05;box-shadow:inset 0 0 8px #000}
+.sn-lvl small{font-size:8.5px;color:#fcd34d;letter-spacing:.5px}.sn-lvl b{font-size:14px;color:#ffe66d;text-shadow:0 0 8px #f59e0baa}
 .sn-lvl.pop{animation:ttLvlPop .6s ease-out;border-color:#fde047;box-shadow:0 0 14px #fde047cc}
-.sn-meters{flex:1;display:flex;flex-direction:column;gap:5px;min-width:0}
+.sn-meters{flex:1;display:flex;flex-direction:column;gap:4px;min-width:0}
 .sn-m{display:flex;align-items:center;gap:5px}
-.sn-m span{flex:none;width:54px;font-size:10.5px;font-weight:900;color:#bce6ff;white-space:nowrap}
-.sn-m .sn-tr{flex:1;height:8px;background:#050a14;border:1px solid #38bdf844;border-radius:99px;overflow:hidden;box-shadow:inset 0 1px 4px #000}
+.sn-m span{flex:none;width:54px;font-size:10px;font-weight:900;color:#bce6ff;white-space:nowrap}
+.sn-m .sn-tr{flex:1;height:7px;background:#050a14;border:1px solid #38bdf844;border-radius:99px;overflow:hidden;box-shadow:inset 0 1px 4px #000}
 .sn-m .sn-tr i{display:block;height:100%;border-radius:99px;transition:width .08s linear}
 .sn-fev .sn-tr{border-color:#f9731666}.sn-fev .sn-tr i{background:linear-gradient(90deg,#ef4444,#f59e0b,#fde047);box-shadow:0 0 8px #f59e0baa}
 .sn-bst .sn-tr i{background:linear-gradient(90deg,#0284c7,#38bdf8,#a5f3fc);box-shadow:0 0 8px #38bdf8aa}
@@ -204,26 +204,31 @@ h3{margin:0 0 8px;font-size:17px}
 .sn-bf.sn-sh{background:#16a34a44;border:1px solid #4ade80cc;box-shadow:0 0 8px #4ade8066}
 .sn-bf.sn-mg{background:#9333ea44;border:1px solid #c084fccc;box-shadow:0 0 8px #c084fc66}
 .sn-bf.sn-sl{background:#0891b244;border:1px solid #67e8f9cc;box-shadow:0 0 8px #38bdf866}
-/* 底部金屬街機操控台：發光搖桿 + 透亮壓克力大按鈕 */
-.sn-ctrl{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px 12px;border-radius:14px 14px 18px 18px;background:linear-gradient(180deg,#253045,#151d2c 35%,#0e1420);border:2px solid #354764;border-top-color:#536b92;box-shadow:inset 0 2px 0 #ffffff22,0 6px 16px #000a;flex:none}
-.sn-joy{position:relative;width:138px;height:138px;flex:none;touch-action:none}
-.sn-joy-ring{position:absolute;inset:12px;border-radius:50%;background:radial-gradient(circle,#08111f 42%,#152236 72%,#0a1220);border:2.5px solid #38bdf8cc;box-shadow:0 0 16px #38bdf866,inset 0 0 18px #000c;pointer-events:none}
-.sn-joy-btn{position:absolute;border:0;background:transparent;color:#7dd3fccc;font-size:16px;font-weight:900;width:44px;height:44px;display:flex;align-items:center;justify-content:center;text-shadow:0 0 8px #38bdf8aa;padding:0;touch-action:none}
-.sn-joy-btn.ju{left:47px;top:-4px}.sn-joy-btn.jd{left:47px;bottom:-4px}.sn-joy-btn.jl{left:-4px;top:47px}.sn-joy-btn.jr{right:-4px;top:47px}
+/* 底部金屬街機操控台：發光搖桿 + 透亮壓克力大按鈕 + 投幣口防誤觸底座 */
+.sn-ctrl{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 14px 7px;border-radius:14px 14px 10px 10px;background:linear-gradient(180deg,#253045,#151d2c 35%,#0e1420);border:2px solid #354764;border-top-color:#536b92;box-shadow:inset 0 2px 0 #ffffff22,0 6px 16px #000a;flex:none}
+.sn-joy{position:relative;width:124px;height:124px;flex:none;touch-action:none}
+.sn-joy-ring{position:absolute;inset:10px;border-radius:50%;background:radial-gradient(circle,#08111f 42%,#152236 72%,#0a1220);border:2.5px solid #38bdf8cc;box-shadow:0 0 16px #38bdf866,inset 0 0 18px #000c;pointer-events:none}
+.sn-joy-btn{position:absolute;border:0;background:transparent;color:#7dd3fccc;font-size:15px;font-weight:900;width:40px;height:40px;display:flex;align-items:center;justify-content:center;text-shadow:0 0 8px #38bdf8aa;padding:0;touch-action:none}
+.sn-joy-btn.ju{left:42px;top:-4px}.sn-joy-btn.jd{left:42px;bottom:-4px}.sn-joy-btn.jl{left:-4px;top:42px}.sn-joy-btn.jr{right:-4px;top:42px}
 .sn-joy-btn.lit{color:#fde047;text-shadow:0 0 12px #fde047}
-.sn-stick-well{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:radial-gradient(circle,#020408,#141d2c);border:2px solid #000;box-shadow:inset 0 3px 8px #000;pointer-events:none}
-.sn-knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#64748b,#1e293b 42%,#090d16 88%);border:1.5px solid #94a3b866;box-shadow:0 8px 14px #000c,inset 0 2px 4px #ffffff55;pointer-events:none;transition:transform .07s ease-out}
-.sn-knob::after{content:'';position:absolute;left:11px;top:9px;width:14px;height:9px;border-radius:50%;background:rgba(255,255,255,.35);transform:rotate(-25deg)}
+.sn-stick-well{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:radial-gradient(circle,#020408,#141d2c);border:2px solid #000;box-shadow:inset 0 3px 8px #000;pointer-events:none}
+.sn-knob{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#64748b,#1e293b 42%,#090d16 88%);border:1.5px solid #94a3b866;box-shadow:0 8px 14px #000c,inset 0 2px 4px #ffffff55;pointer-events:none;transition:transform .07s ease-out}
+.sn-knob::after{content:'';position:absolute;left:10px;top:8px;width:13px;height:8px;border-radius:50%;background:rgba(255,255,255,.35);transform:rotate(-25deg)}
 .sn-btns{display:flex;align-items:center;gap:14px;padding-right:4px}
-.sn-ab{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px}
-.sn-ab button{position:relative;width:72px;height:72px;border-radius:50%;border:4px solid #1b2434;color:#fff;font-size:24px;font-weight:900;display:flex;align-items:center;justify-content:center;touch-action:manipulation;transition:transform .06s,box-shadow .08s,opacity .15s}
-.sn-ab button::before{content:'';position:absolute;inset:4px 9px 26px;border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,.58),rgba(255,255,255,.04));pointer-events:none}
-.sn-ab small{font-size:11px;font-weight:900;letter-spacing:1px;color:#cbd5e1;text-shadow:0 1px 2px #000}
+.sn-ab{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px}
+.sn-ab button{position:relative;width:68px;height:68px;border-radius:50%;border:4px solid #1b2434;color:#fff;font-size:23px;font-weight:900;display:flex;align-items:center;justify-content:center;touch-action:manipulation;transition:transform .06s,box-shadow .08s,opacity .15s}
+.sn-ab button::before{content:'';position:absolute;inset:4px 9px 24px;border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,.58),rgba(255,255,255,.04));pointer-events:none}
+.sn-ab small{font-size:10.5px;font-weight:900;letter-spacing:1px;color:#cbd5e1;text-shadow:0 1px 2px #000}
 .sn-ab.bst button{background:radial-gradient(circle at 50% 35%,#ffad66,#ff5722 52%,#b91c1c 92%);box-shadow:0 6px 0 #450a0a,0 0 20px #ff5722aa,inset 0 -4px 8px #7f1d1d}
 .sn-ab.bst button.on,.sn-ab.bst button:active{transform:translateY(4px);box-shadow:0 2px 0 #450a0a,0 0 28px #fde047ee,inset 0 -2px 6px #7f1d1d}
 .sn-ab.bst button.low{opacity:.48;box-shadow:0 5px 0 #2b0b0b}
-.sn-ab.pau button{width:64px;height:64px;font-size:20px;background:radial-gradient(circle at 50% 35%,#e879f9,#a855f7 52%,#6b21a8 92%);box-shadow:0 6px 0 #2e1065,0 0 18px #a855f7aa,inset 0 -4px 8px #4c1d95}
+.sn-ab.pau button{width:60px;height:60px;font-size:19px;background:radial-gradient(circle at 50% 35%,#e879f9,#a855f7 52%,#6b21a8 92%);box-shadow:0 6px 0 #2e1065,0 0 18px #a855f7aa,inset 0 -4px 8px #4c1d95}
 .sn-ab.pau button:active{transform:translateY(4px);box-shadow:0 2px 0 #2e1065,0 0 24px #e879f9ee}
+/* 下方投幣口安全底座：把搖桿抬高遠離 iPhone 底部單手模式熱區 */
+.sn-coinbar{display:flex;align-items:center;justify-content:center;gap:14px;flex:none;height:max(44px,calc(env(safe-area-inset-bottom,0px) + 28px));padding-bottom:env(safe-area-inset-bottom,0px);margin-top:3px;border-radius:8px 8px 0 0;background:linear-gradient(180deg,#0b101a,#06090f);border-top:1.5px solid #243248;box-shadow:inset 0 3px 10px #000c}
+.sn-slot{display:flex;align-items:center;gap:5px;padding:3px 9px;border-radius:5px;background:#121a28;border:1.5px solid #2b3a54;box-shadow:inset 0 1px 4px #000}
+.sn-slot i{display:inline-block;width:3px;height:13px;background:#020408;border:1px solid #475569;border-radius:1px}
+.sn-slot b{font-size:9px;letter-spacing:1px;color:#ff6b35;text-shadow:0 0 6px #ff4500aa;font-family:"Courier New",monospace}
 .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.ptile{border:0;border-radius:20px;padding:14px 10px 12px;background:var(--cream);box-shadow:0 5px 0 var(--c);display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--ink);font:inherit;text-align:center;border-top:6px solid var(--c)}.ptile:active{transform:translateY(3px);box-shadow:0 2px 0 var(--c)}.ptile .pi{font-size:40px;line-height:1.1}.ptile b{font-size:16px}.ptile small{color:var(--mu);font-size:12px}.ptile .pl{margin-top:4px;font-size:12px;font-weight:800;color:#fff;background:var(--c);border-radius:99px;padding:2px 10px}
 .back{border:0;background:rgba(255,255,255,.75);border-radius:99px;padding:6px 14px;font:inherit;font-weight:800;color:var(--wood2);margin-bottom:10px}
 .gtop{display:flex;justify-content:space-between;align-items:center;background:var(--cream);border-radius:16px;padding:10px 14px;margin-bottom:12px;box-shadow:0 4px 0 #7cbf9c;gap:8px;flex-wrap:wrap}.gtop span{font-size:14px;color:var(--mu)}.gtop span b{color:var(--ink)}
@@ -2599,9 +2604,13 @@ function snStart(){
         <div class="sn-ab pau"><button id="snPauseBtn">⏸</button><small>暫停</small></div>
       </div>
     </div>
+    <div class="sn-coinbar">
+      <div class="sn-slot"><i></i><b>1P COIN</b></div>
+      <div class="sn-slot"><i></i><b>2P COIN</b></div>
+    </div>
   </div>`;
   const M=GM,cv=$('#snC'),cx=cv.getContext('2d');cx.scale(2,2);M.cx=cx;
-  // 虛擬發光搖桿（支援拖曳傾斜＋四向直接點按）
+  // 虛擬發光搖桿（支援拖曳傾斜＋四向直接點按，更靈敏且防誤觸）
   const joy=$('#snJoy'),knob=$('#snKnob');
   const setKnob=(dx,dy,dir)=>{
     if(knob)knob.style.transform=`translate(${dx}px,${dy}px)`;
@@ -2609,12 +2618,13 @@ function snStart(){
   };
   let jOn=false,jCx=0,jCy=0;
   const joyMove=(cx0,cy0)=>{
-    const dx=cx0-jCx,dy=cy0-jCy,dist=Math.hypot(dx,dy),lim=24;
+    const dx=cx0-jCx,dy=cy0-jCy,dist=Math.hypot(dx,dy),lim=22;
     const sc=dist>lim?lim/dist:1;
     let dir='';
-    if(dist>11){dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'R':'L'):(dy>0?'D':'U');snTurn(dir)}
+    if(dist>8){dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'R':'L'):(dy>0?'D':'U');snTurn(dir)}
     setKnob(Math.round(dx*sc),Math.round(dy*sc),dir);
   };
+  joy.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
   joy.addEventListener('pointerdown',e=>{
     e.preventDefault();
     const r=joy.getBoundingClientRect();jCx=r.left+r.width/2;jCy=r.top+r.height/2;
