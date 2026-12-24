@@ -24,7 +24,7 @@ body{margin:0;min-height:100vh;color:var(--ink);font:700 16px/1.45 system-ui,-ap
 button{font:inherit;cursor:pointer}
 #hud{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:rgba(255,250,240,.92);backdrop-filter:blur(6px);box-shadow:0 3px 0 #e8d9bf}
 #hud .who{display:flex;align-items:center;gap:10px}#hud small{display:block;font-size:12px;color:var(--mu);font-weight:600}
-#hud .hdate{text-align:center;line-height:1.25}#hud .hdate b{display:block;font-size:15px;font-weight:900}#hud .hdate small{font-size:12px;font-weight:700;color:#b5652a}@media (max-width:340px){#hud .hdate{display:none}}
+#hud .hdate{text-align:center;line-height:1.25}#hud .hdate b{display:block;font-size:15px;font-weight:900}#hud .hdate small{font-size:11.5px;font-weight:700;color:#b5652a;white-space:nowrap}.lfest{display:inline-block;margin-left:4px;padding:0 5px;border-radius:6px;background:#e5483b;color:#fff;font-size:11px;font-weight:800;line-height:1.45;vertical-align:1px}@media (max-width:340px){#hud .hdate{display:none}}
 #hud .coin{background:#fff2b8;border:3px solid #f0c040;border-radius:99px;padding:3px 12px;font-weight:900}
 main{padding:12px;max-width:560px;margin:0 auto}
 .page{display:none}.page.on{display:block;animation:pop .25s ease-out}@keyframes pop{from{transform:translateY(8px);opacity:0}}
@@ -512,9 +512,12 @@ function lcSet(fn,arg,v){if(LC[fn])try{localStorage.setItem(lcKey(fn,arg),JSON.s
 function call(fn,arg){if(!/^(get|boot|ping|preview|studioList)/.test(fn))MUT++;return callRaw(fn,arg).then(v=>{lcSet(fn,arg,v);return v})}
 function callRaw0(fn,arg){return new Promise((ok,no)=>{const r=google.script.run.withSuccessHandler(ok).withFailureHandler(no);arg===undefined?r[fn](BOOT.token):r[fn](BOOT.token,arg)})}
 /* 2026/12/5：伺服器忙（等不到鎖）時，等 4 秒自動再試一次；這種錯誤代表動作根本還沒開始做，重試不會重複 */
-/* 2026/12/13：今天日期＋農曆（用手機內建的農曆日曆算，不用連伺服器；2026/12/17 修正 iPhone Safari 回傳「初九／9日」導致變 NaN 不顯示的問題） */
+/* 2026/12/13：今天日期＋農曆（用手機內建的農曆日曆算，不用連伺服器；2026/12/17 修正 iPhone Safari 回傳「初九／9日」導致變 NaN 不顯示的問題；2026/12/24 加上農曆與傳統節日） */
 const WDAY='日一二三四五六';
-function lunarDay(d){
+const LUNAR_FEST={'正月初一':'春節','正月初九':'天公生','正月十五':'元宵節','五月初五':'端午節','七月初七':'七夕','七月十五':'中元節','八月十五':'中秋節','九月初九':'重陽節'};
+const QM5=new Set([2026,2027,2030,2031,2034,2035,2038,2039,2043,2047]);
+const DZ22=new Set([2026,2027,2030,2031,2034,2035,2038,2039,2042,2043,2046,2047,2050]);
+function lunarParts(d){
   const C='一二三四五六七八九十',M=['','正月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'];
   const fmt=(mr,dr)=>{let m=String(mr||'').replace('冬月','十一月').replace('臘月','十二月');
     const mn=m.match(/^([0-9]+)(bis)?$/);
@@ -523,10 +526,25 @@ function lunarDay(d){
     const ds=String(dr||'').replace(/日/g,'');let dt='';
     if(/^[初十廿二三][一二三四五六七八九十]$/.test(ds))dt=ds;
     else{const dd=+ds.replace(/[^0-9]/g,'');if(dd>=1&&dd<=30)dt=dd<=10?'初'+C[dd-1]:dd<20?'十'+C[dd-11]:dd===20?'二十':dd<30?'廿'+C[dd-21]:'三十'}
-    return m&&dt?'農曆'+m+dt:''};
+    return m&&dt?{m:m,d:dt,leap:m.indexOf('閏')>=0,txt:'農曆'+m+dt}:null};
   const tries=[['zh-TW-u-ca-chinese-nu-latn',{month:'long',day:'numeric'}],['zh-TW-u-ca-chinese',{month:'long',day:'numeric'}],['en-u-ca-chinese',{month:'numeric',day:'numeric'}]];
   for(let i=0;i<tries.length;i++){try{const q=new Intl.DateTimeFormat(tries[i][0],tries[i][1]).formatToParts(d),r=fmt((q.find(x=>x.type==='month')||{}).value,(q.find(x=>x.type==='day')||{}).value);if(r)return r}catch(e){}}
-  return ''}
+  return null}
+function lunarFest(d,p){
+  const L=[];
+  if(p&&!p.leap){
+    const f=LUNAR_FEST[p.m+p.d];if(f)L.push(f);
+    if(p.m==='十二月'&&(p.d==='廿九'||p.d==='三十')){
+      const np=lunarParts(new Date(d.getTime()+864e5));
+      if(np&&!np.leap&&np.m==='正月'&&np.d==='初一')L.push('除夕');
+    }
+  }
+  const y=d.getFullYear(),mo=d.getMonth()+1,dy=d.getDate();
+  if(mo===4){const qd=y>=2025&&y<=2050?(QM5.has(y)?5:4):(Math.floor((y-2000)*0.2422+4.81)-Math.floor((y-2000)/4));if(dy===qd)L.push('清明節')}
+  if(mo===12){const dd=y>=2025&&y<=2050?(DZ22.has(y)?22:21):(Math.floor((y-2000)*0.2422+21.94)-Math.floor((y-2000)/4));if(dy===dd)L.push('冬至')}
+  return L.join('・')}
+function lunarDay(d){const p=lunarParts(d);if(!p)return '';const f=lunarFest(d,p);return f?p.txt+' '+f:p.txt}
+function lunarHtml(d){const p=lunarParts(d);if(!p)return '';const f=lunarFest(d,p);return esc(p.txt)+(f?`<span class="lfest">${esc(f)}</span>`:'')}
 /* 2026/12/6：任務提醒幾點開始跳：上學日下午 4 點，週六、日整天 */
 function rmdFrom(d){const w=(d||new Date()).getDay();return w===0||w===6?0:16}
 const BUSY_RE=/系統忙碌中|鎖定逾時|Lock timeout|other process/i;
@@ -1970,7 +1988,7 @@ const grp=GRP[p]?p:SUBG[p]||'';const dk=grp||p;st.tab=p;
   if((p==='home'||p==='task'||p==='shop'||p==='pet'||p==='play'||p==='money'||p==='earn')&&Date.now()-G_AT>20000)loadGame();if(p==='pet')drawPet();if(p==='bank')loadBank();if(p==='xfer')loadXfer();if(p==='forum')loadForum();if(p==='badge')drawBadges();if(p==='rank')loadRank();if(p==='rec')refreshBal();if(p==='math')drawMath();if(p==='play')drawPlay();if(p==='cal')drawCal(1);if(p==='shop')drawShop();if(p==='stock')loadStock();if(p==='set')drawSet();if(p==='report')loadReport()}
 function drawSet(){const p=prof();$('#pg-set').innerHTML=`<div class="sign"><h3>⚙️ 我的設定</h3></div><div class="card prof"><div class="row">${avatar(p,64)}<div style="flex:1"><div class="nick">${esc(p.nick||me())}</div><div class="mu">頭像、暱稱、角色</div></div><button class="go" onclick="editProfile()">✏️ 修改</button></div></div>
   <div class="card"><div class="it"><div>音效<div class="mu">按鈕、寵物、遊戲的聲音</div></div><button class="go" id="sndT" onclick="sndToggle()">${PSOUND?'🔊 音效：開':'🔇 音效：關'}</button></div></div>`;loadImgs([p.photo])}
-function drawHud(){const p=prof(),g=G.me||{};$('#hud').innerHTML=`<div class="who" onclick="editProfile()">${avatar(p,40)}<div><b>${esc(p.nick||me())}</b><small>${g.lv?'Lv.'+g.lv+' '+titleOf(g.lv):''}</small></div></div>${(d=>`<div class="hdate"><b>${d.getMonth()+1}/${d.getDate()}（${WDAY[d.getDay()]}）</b><small>${lunarDay(d)}</small></div>`)(new Date())}<div class="coin">🪙 ${n(g.coins)}</div>`;loadImgs([p.photo])}
+function drawHud(){const p=prof(),g=G.me||{};$('#hud').innerHTML=`<div class="who" onclick="editProfile()">${avatar(p,40)}<div><b>${esc(p.nick||me())}</b><small>${g.lv?'Lv.'+g.lv+' '+titleOf(g.lv):''}</small></div></div>${(d=>`<div class="hdate"><b>${d.getMonth()+1}/${d.getDate()}（${WDAY[d.getDay()]}）</b><small>${lunarHtml(d)}</small></div>`)(new Date())}<div class="coin">🪙 ${n(g.coins)}</div>`;loadImgs([p.photo])}
 
 
 /* ===== 📈 海底證券（真實台股 6 支，盤後用收盤價成交，T+2 交割，K 線＋均線） ===== */

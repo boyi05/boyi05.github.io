@@ -87,7 +87,7 @@ input.amt{font-size:24px;font-weight:700;text-align:right}
 .dtags{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0 0 36px}.dtag{font-size:12.5px;padding:3px 8px;border-radius:99px;background:var(--bg);color:var(--mu)}.dtag.ok{background:#e4f6ea;color:#1d8a4a}.dtag.wait{background:#fff3d6;color:#a87300}.dtag.miss,.dtag.pun{background:#ffe3e5;color:var(--red)}.dtag.skip{text-decoration:line-through}
 .dno{color:var(--red);font-weight:700}.dack{margin:5px 0 0 36px;font-size:12.5px;color:var(--mu)}.dack.bad{color:var(--red)}
 .dy{margin:7px 0 0 36px;padding:8px 10px;background:#fff4f4;border-radius:12px;font-size:13px}.dy>b{color:var(--red)}.dy .dack{margin-left:0}.dyb{display:flex;gap:6px;margin-top:7px}.dyb button{border:0;border-radius:9px;padding:6px 12px;font-weight:700;font-size:13px}.dpun{background:var(--red);color:#fff}.dskip{background:var(--line);color:var(--ink)}
-.htd{text-align:right;line-height:1.35;flex:none;white-space:nowrap}.htd small{display:block}.htd .lun{color:#ffe08a;font-weight:700}
+.htd{text-align:right;line-height:1.35;flex:none;white-space:nowrap}.htd small{display:block}.htd .lun{color:#ffe08a;font-weight:700}.lfest{display:inline-block;margin-left:5px;padding:0 6px;border-radius:6px;background:#e5483b;color:#fff;font-size:11px;font-weight:800;line-height:1.45;vertical-align:1px}
 </style></head><body>
 <div class="wrap">
 <div id="pNav" class="chips pnav hidden"></div>
@@ -150,9 +150,12 @@ function lcSet(fn,arg,v){if(LC[fn])try{localStorage.setItem(lcKey(fn,arg),JSON.s
 function call(fn,arg){if(!/^(get|boot|ping|preview|studioList)/.test(fn))MUT++;return callRaw(fn,arg).then(v=>{lcSet(fn,arg,v);return v})}
 function callRaw0(fn,arg){return new Promise((ok,no)=>{const r=google.script.run.withSuccessHandler(ok).withFailureHandler(no);arg===undefined?r[fn](BOOT.token):r[fn](BOOT.token,arg)})}
 /* 2026/12/5：伺服器忙（等不到鎖）時，等 4 秒自動再試一次；這種錯誤代表動作根本還沒開始做，重試不會重複 */
-/* 2026/12/13：今天日期＋農曆（用手機內建的農曆日曆算，不用連伺服器；2026/12/17 修正 iPhone Safari 回傳「初九／9日」導致變 NaN 不顯示的問題） */
+/* 2026/12/13：今天日期＋農曆（用手機內建的農曆日曆算，不用連伺服器；2026/12/17 修正 iPhone Safari 回傳「初九／9日」導致變 NaN 不顯示的問題；2026/12/24 加上農曆與傳統節日） */
 const WDAY='日一二三四五六';
-function lunarDay(d){
+const LUNAR_FEST={'正月初一':'春節','正月初九':'天公生','正月十五':'元宵節','五月初五':'端午節','七月初七':'七夕','七月十五':'中元節','八月十五':'中秋節','九月初九':'重陽節'};
+const QM5=new Set([2026,2027,2030,2031,2034,2035,2038,2039,2043,2047]);
+const DZ22=new Set([2026,2027,2030,2031,2034,2035,2038,2039,2042,2043,2046,2047,2050]);
+function lunarParts(d){
   const C='一二三四五六七八九十',M=['','正月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'];
   const fmt=(mr,dr)=>{let m=String(mr||'').replace('冬月','十一月').replace('臘月','十二月');
     const mn=m.match(/^([0-9]+)(bis)?$/);
@@ -161,10 +164,25 @@ function lunarDay(d){
     const ds=String(dr||'').replace(/日/g,'');let dt='';
     if(/^[初十廿二三][一二三四五六七八九十]$/.test(ds))dt=ds;
     else{const dd=+ds.replace(/[^0-9]/g,'');if(dd>=1&&dd<=30)dt=dd<=10?'初'+C[dd-1]:dd<20?'十'+C[dd-11]:dd===20?'二十':dd<30?'廿'+C[dd-21]:'三十'}
-    return m&&dt?'農曆'+m+dt:''};
+    return m&&dt?{m:m,d:dt,leap:m.indexOf('閏')>=0,txt:'農曆'+m+dt}:null};
   const tries=[['zh-TW-u-ca-chinese-nu-latn',{month:'long',day:'numeric'}],['zh-TW-u-ca-chinese',{month:'long',day:'numeric'}],['en-u-ca-chinese',{month:'numeric',day:'numeric'}]];
   for(let i=0;i<tries.length;i++){try{const q=new Intl.DateTimeFormat(tries[i][0],tries[i][1]).formatToParts(d),r=fmt((q.find(x=>x.type==='month')||{}).value,(q.find(x=>x.type==='day')||{}).value);if(r)return r}catch(e){}}
-  return ''}
+  return null}
+function lunarFest(d,p){
+  const L=[];
+  if(p&&!p.leap){
+    const f=LUNAR_FEST[p.m+p.d];if(f)L.push(f);
+    if(p.m==='十二月'&&(p.d==='廿九'||p.d==='三十')){
+      const np=lunarParts(new Date(d.getTime()+864e5));
+      if(np&&!np.leap&&np.m==='正月'&&np.d==='初一')L.push('除夕');
+    }
+  }
+  const y=d.getFullYear(),mo=d.getMonth()+1,dy=d.getDate();
+  if(mo===4){const qd=y>=2025&&y<=2050?(QM5.has(y)?5:4):(Math.floor((y-2000)*0.2422+4.81)-Math.floor((y-2000)/4));if(dy===qd)L.push('清明節')}
+  if(mo===12){const dd=y>=2025&&y<=2050?(DZ22.has(y)?22:21):(Math.floor((y-2000)*0.2422+21.94)-Math.floor((y-2000)/4));if(dy===dd)L.push('冬至')}
+  return L.join('・')}
+function lunarDay(d){const p=lunarParts(d);if(!p)return '';const f=lunarFest(d,p);return f?p.txt+' '+f:p.txt}
+function lunarHtml(d){const p=lunarParts(d);if(!p)return '';const f=lunarFest(d,p);return esc(p.txt)+(f?`<span class="lfest">${esc(f)}</span>`:'')}
 /* 2026/12/6：任務提醒幾點開始跳：上學日下午 4 點，週六、日整天 */
 function rmdFrom(d){const w=(d||new Date()).getDay();return w===0||w===6?0:16}
 const BUSY_RE=/系統忙碌中|鎖定逾時|Lock timeout|other process/i;
@@ -1534,7 +1552,7 @@ async function loadHome(pre){
   const old=INB_OLD&&pre&&pre.old;if(old)inb=Object.assign({},inb,{items:[],mkt:[]});
   const tasks=inb.items.filter(x=>x.status==='待審核'),buys=inb.items.filter(x=>x.status==='待兌現');
   const bd=$('#bd-home');bd.textContent=inb.items.length;bd.classList.toggle('hidden',!inb.items.length);
-  $('#homeTop').innerHTML=`<div class="row"><div class="hi">${av(S.me,30)} 你好，${esc(PF(S.me).nick||S.me)}</div>${(d=>{if(isNaN(d.getTime()))d=new Date();return `<div class="htd"><small>${S.today}（${WDAY[d.getDay()]}）</small>${lunarDay(d)?`<small class="lun">${lunarDay(d)}</small>`:''}</div>`})(new Date(String(S.today||'').replace(/[/]/g,'-')+'T12:00:00+08:00'))}</div>
+  $('#homeTop').innerHTML=`<div class="row"><div class="hi">${av(S.me,30)} 你好，${esc(PF(S.me).nick||S.me)}</div>${(d=>{if(isNaN(d.getTime()))d=new Date();const lh=lunarHtml(d);return `<div class="htd"><small>${S.today}（${WDAY[d.getDay()]}）</small>${lh?`<small class="lun">${lh}</small>`:''}</div>`})(new Date(String(S.today||'').replace(/[/]/g,'-')+'T12:00:00+08:00'))}</div>
    <div class="hi" style="margin-top:12px">本月支出</div><div class="bal">NT$ ${n(ms.total)}</div><small>${ms.cats.slice(0,3).map(c=>esc(c.cat)+' '+n(c.sum)).join('・')||'這個月還沒有支出'}</small>
    <div style="margin-top:6px;font-size:13px">${S.parents.map(p=>esc(PF(p).nick||p)+' '+n(ms.items.filter(x=>x.payer===p).reduce((a,x)=>a+x.amount,0))).join('　')}</div>`;
   $('#homeBody').innerHTML=`
