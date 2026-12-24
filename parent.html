@@ -105,7 +105,7 @@ input.amt{font-size:24px;font-weight:700;text-align:right}
   <div class="two"><div><label>日期</label><input id="kDate" type="date"></div><div><label>備註</label><input id="kNote" placeholder="例如：考試 100 分"></div></div>
   <button class="btn" id="kBtn" onclick="sendKid(this)">送出</button><div class="mu">這裡是真的錢（台幣）。要發遊戲金幣，請到「郗芝炘團隊」→ 小島。</div></div></div>
 </div></section>
-<section id="pg-kids" class="page"><div class="ptitle">🧒 孩子</div><div class="pad"><div class="chips" id="kidSel"></div><div class="seg" id="kidSeg"></div><div id="kidBody"></div></div></section>
+<section id="pg-kids" class="page"><div class="ptitle">🧒 郗芝炘</div><div class="pad"><div class="chips" id="kidSel"></div><div class="seg" id="kidSeg"></div><div id="kidBody"></div></div></section>
 <section id="pg-forum" class="page"><div class="ptitle">家庭廣場</div><div class="pad" id="foBody"></div></section>
 <section id="pg-stat" class="page"><div class="ptitle">統計</div><div class="pad"><div class="card">
  <label>看誰的帳</label><div class="chips" id="sBook"></div><div id="sPayBox"><label>誰付的</label><div class="chips" id="sPayer"></div></div><label>期間</label><div class="chips" id="sQuick"></div>
@@ -1507,7 +1507,7 @@ const kidLab=k=>av(k,22)+' '+esc(k);
 const D5=['🍃','🐌','🌧️','🌪️','🌋'];
 
 /* ===== 導覽 ===== */
-const TABS=[['home','🏠','海星家'],['rec','✏️','記帳'],['kids','🧒','孩子'],['isle','🏝️','小島管理'],['set','⚙️','設定']];
+const TABS=[['home','🏠','海星家'],['rec','✏️','記帳'],['kids','🧒','郗芝炘'],['isle','🏝️','小島管理'],['set','⚙️','設定']];
 /* 分類：記帳（記一筆／統計圖表）、小島管理（任務、市集、寵物工作室、廣場、行事曆）。task 頁借用設定頁的畫面 */
 const PGRP={rec:[['rec','✏️ 記一筆'],['stat','📊 統計圖表']],isle:[['isle','🏝️ 全部'],['task','🧹 任務設定'],['forum','💬 廣場'],['cal','📅 行事曆']]};
 const PSUB={stat:'rec',task:'isle',forum:'isle',cal:'isle'},PPAGE={task:'set'};
